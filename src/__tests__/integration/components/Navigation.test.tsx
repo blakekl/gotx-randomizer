@@ -17,6 +17,24 @@ describe('Navigation Component Integration', () => {
     vi.clearAllMocks();
   });
 
+  describe('Retro Handhelds branding', () => {
+    it('uses the approved white SVG and preserves the community link', () => {
+      renderWithRouter(<Navigation />);
+
+      const logo = screen.getByRole('img', { name: /retro handhelds logo/i });
+      expect(logo).toHaveAttribute(
+        'src',
+        'https://retrohandhelds.gg/wp-content/uploads/2023/08/rh_logo_white.svg',
+      );
+      expect(logo.closest('a')).toHaveAttribute(
+        'href',
+        'https://retrohandhelds.gg',
+      );
+      expect(logo).toHaveClass('rh-logo');
+      expect(logo).toHaveAttribute('height', '28');
+    });
+  });
+
   describe('navigation links', () => {
     it('should render all navigation links', () => {
       renderWithRouter(<Navigation />);

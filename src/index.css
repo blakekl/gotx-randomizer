@@ -3,8 +3,20 @@
   font-family: 'VT323', monospace;
 }
 
-.navbar-item img {
-  min-height: 28px;
+.navbar-item .rh-logo {
+  display: block;
+  width: auto;
+  height: 28px;
+  max-width: 100%;
+  max-height: 28px;
+  object-fit: contain;
+  filter: brightness(0);
+}
+
+@media (prefers-color-scheme: dark) {
+  .navbar-item .rh-logo {
+    filter: none;
+  }
 }
 
 @media (prefers-color-scheme: light) {
