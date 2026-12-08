@@ -14,6 +14,9 @@ The **GotX Randomizer** is your gateway to discovering games from the Retro Hand
 
 ### **🎯 Core Features**
 
+Engineering: [asynchronous GraphQL data foundation](docs/asynchronous-api.md)
+documents endpoint configuration, lazy feature loading and remaining SQLite ownership.
+
 - **🎲 Game Randomizer** - Get random games from various GotX programs with customizable filters
 - **🏆 Theme Browser** - Explore the complete history of GotX themes across all programs
 - **📊 Statistics Dashboard** - Detailed analytics on nominations, completions, and trends
