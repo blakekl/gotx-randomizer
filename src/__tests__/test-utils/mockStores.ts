@@ -1,4 +1,5 @@
 import React from 'react';
+import rootStoreContext from '../../stores/RootStore';
 import { vi } from 'vitest';
 import DbStore from '../../stores/DbStore';
 import SettingsStore from '../../stores/SettingsStore';
@@ -120,6 +121,7 @@ export const createMockDbStore = (
     getShortestMonthsByAvgTimeToBeat: vi.fn(() => []),
     getMostNominatedGamesByUser: vi.fn(() => []),
     getNominationSuccessPercentByUser: vi.fn(() => []),
+    getNominationsByUser: vi.fn(() => []),
     getCompletionsByUserId: vi.fn(() => []),
     getGameById: vi.fn(
       (id: number) => mockGames.find((game) => game.id === id) || null,
@@ -162,7 +164,7 @@ export const createMockStoreContext = (
 });
 
 // Mock React context
-export const MockStoreContext = React.createContext(mockStoreContext);
+export const MockStoreContext = rootStoreContext as unknown as React.Context<typeof mockStoreContext>;
 
 // Helper to get a game by name for tests
 export const getGameByTitle = (title: string): Game | undefined => {

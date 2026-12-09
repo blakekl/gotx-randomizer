@@ -10,17 +10,22 @@ and `credentials: 'omit'`; no authentication headers or SQLite fallback exist.
 Cross-origin access still requires the API operator's CORS configuration.
 No deployed API or production data is needed to run the synthetic tests.
 
-This is a data foundation, not a page cutover. Existing routes still use
-`DbStore` and browser SQLite; randomizer pools are still read eagerly there.
-`SettingsStore` still owns the existing `completed` and `userName` localStorage
-keys and numeric hidden-game IDs. Home remains navigation-only. Route migration
-belongs to GOTX-08/09, with full SQLite retirement/cutover in later roadmap work
-(GOTX-08/09/10/11). Constructing `RootStore` makes no API request.
+Games browsing, direct game details/nominations and Randomizer now use the API.
+Cold entry to these routes does not initialize SQLite or request its database/WASM
+assets. Stats, themes, theme details and users remain behind `LegacyBoundary`;
+entering one calls `RootStore.loadLegacy()` and initializes the legacy store on
+demand, with an error/Retry boundary. SQLite remains bundled for these routes:
+this is not full SQLite retirement or production cutover.
+
+`SettingsStore` still owns only the existing `completed` and `userName`
+localStorage keys and numeric hidden-game IDs. Pool toggles, Include hidden and
+HLTB filters retain their reset-on-reload behavior. Home remains navigation-only.
+Constructing `RootStore` makes no API request or legacy database initialization.
 
 ## Feature ownership and usage
 
 `RootStore.apiStore` exposes independent `currentWinners` and keyed `game`
-features. Future consumers can explicitly invoke:
+features. Consumers can explicitly invoke:
 
 ```ts
 await rootStore.apiStore.currentWinners.load();
@@ -106,10 +111,66 @@ npm run lint
 git diff --check
 ```
 
-The focused suite stubs the native fetch boundary with synthetic native Response
-objects and deferred responses; it exercises real RootStore, MobX, client,
-validation, pagination and lifecycle behavior. It is not a live API/schema
-execution, browser CORS, route migration, or production deployment test. Existing
-settings and route suites remain regression gates. Repository-wide lint currently
-has pre-existing ThemeDetail unused-disable errors and a Games hook warning;
-keep those visible rather than repairing unrelated route code in this foundation.
+The focused ApiStore suite stubs the native fetch boundary with synthetic native
+Response objects and deferred responses. It exercises real RootStore, MobX,
+client, validation, pagination and lifecycle behavior, not live CORS or deployment.
+Mounted route tests separately cover direct-route changes, ignored aborts,
+late results, loading/empty/error/Retry and the real lazy initializer boundary.
+
+## Games and randomizer route contract
+
+`loadGamePools` completes enabled pools sequentially using `gamesByNomination`:
+GotM and RPG winners use `winner: true`, runner-ups use `winner: false`, and
+Retrobits has no winner filter. The API's runner-up semantics exclude ever-winners
+of that program. Results deduplicate by internal game ID across pools. With no
+pools selected, no all-games request is made. Regional-title search/fallbacks,
+HLTB filtering, hide/unhide and reroll operate on the fully loaded result.
+
+`loadGameNominations` uses `nominationDataByGameId` for the selected numeric game
+ID. It preserves distinct nomination rows; there is no title join or new
+completion-summary/count UI. Both operations use explicit 100-row sequential
+pagination and the same range/progress/error safeguards described above.
+
+Mounted routes use `useFeature` for independent feature ownership and cancel on
+key change/unmount. `LoadFeedback` separates loading and actionable Retry from
+successful empty/not-found results. Reroll stays unavailable until data is ready.
+The singleton ApiStore features remain available for other explicitly owned uses.
+
+## GOTX-08 acceptance evidence
+
+Independent code review approved the unchanged application/test candidate;
+independent behavioral verification passed against the same 27-file freeze
+(SHA-256 `942864adc893d48fa1479cfb2f2188ab2c0fa9cd1063d75bf69a1f8499c1f03a`).
+The original freeze and reports are retained. Publication subsequently removes
+one extra EOF blank line from `src/api/useFeature.tsx`; its SHA-256 changes from
+`51cb76e708a9af043baf2102df7b35a66265b5eb146e2e75e7864d0be0ceb319`
+to `077cea5903f271fbbea6394dd0d73264a66efa2ffc955167e97dffd589f411ca`.
+All other application/test bytes remain unchanged. The correction requires a
+fresh staged whitespace check, tests/build and independent exact-delta review;
+the original browser QA is retained only by verified behavioral equivalence,
+not described as a fresh browser execution. This engineering documentation
+reconciliation is subsequent coordinator work, outside the original freeze.
+
+- Full frontend suite: 557 tests across 37 files passed. The 26 focused route/
+  operation controls and 41 ApiStore controls are included, not additional tests.
+- TypeScript/Vite builds passed in isolated output directories.
+- Lint failed with 11 inherited ThemeDetail unused-disable errors and zero
+  warnings. Retained baseline has those same errors; this is no new lint
+  regression, **not** a clean lint pass.
+- Real compiled Nest/Fastify and disposable synthetic PostgreSQL browser QA
+  exercised cold migrated routes without SQLite/WASM requests, row 101,
+  all five populated pools and ever-winner exclusions, regional fallback/dedup,
+  details/nominations, keyboard/mobile-width navigation/HLTB, hide/unhide/reroll,
+  persistence/defaults, transport-failure Retry and late modal ownership.
+  Explicit synthetic latency and browser transport abort were used for fault
+  scenarios; GraphQL integration response bodies were not mocked.
+- Entering a legacy Themes route subsequently loaded SQLite successfully.
+  Owned rehearsal services were cleaned up; no user-origin storage was cleared.
+- Browser rehearsal inherited `NODE_ENV=test`; it is not production-mode proof.
+  Physical devices, Safari/PWA, artwork-service availability, production access,
+  deployment and full SQLite retirement remain unverified/outside this scope.
+  Known ReactSlider/React act/Router and bundle warnings remain disclosed.
+
+Technical acceptance is scoped to these routes. Human PR merge and final
+production cutover remain separate gates. Raw review/QA receipts and approval
+provenance are retained privately, not published in this repository.

@@ -4,6 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
 import Randomizer from '../../../pages/Randomizer/Randomizer';
 import { createMockGame } from '../../../test-utils/fixtures/gameData';
+vi.mock('../../../api/useFeature', async () => ({
+  useFeature: (await import('../../test-utils/apiPresentationFixture')).usePresentationFeature,
+}));
 
 // Mock the stores
 const mockSettingsStore = {
@@ -58,7 +61,7 @@ vi.mock('../../../pages/Randomizer/Settings/Settings', () => ({
 vi.mock('../../../pages/Randomizer/GameDisplay/GameDisplay', () => ({
   default: ({ game }: { game: any }) => (
     <div data-testid="game-display">
-      <h1>{game.title_usa}</h1>
+      <h1>{game.titleUsa}</h1>
       <button onClick={() => mockSettingsStore.toggleHiddenGame(game.id)}>
         Hide Game
       </button>
@@ -301,7 +304,7 @@ describe('Randomizer Page Integration', () => {
       // Hide the current game using the main hide button (has specific CSS classes)
       // Get the one with CSS classes (main UI button, not the one in GameDisplay)
       const mainHideButton = Array.from(screen.getAllByText('Hide Game')).find(
-        (button) => button.className.includes('button is-danger is-success'),
+        (button) => button.className.includes('button is-danger'),
       );
       await user.click(mainHideButton!);
 

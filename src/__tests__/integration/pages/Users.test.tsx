@@ -324,16 +324,10 @@ describe('Users Page Integration', () => {
   });
 
   describe('error handling', () => {
-    it('should handle missing store gracefully', () => {
-      // The component should render without throwing when store is missing
-      // This test verifies the component doesn't crash
-      expect(() => {
-        render(
-          <BrowserRouter>
-            <Users />
-          </BrowserRouter>,
-        );
-      }).not.toThrow();
+    it('should render with an empty initialized legacy store', () => {
+      renderWithStores({ dbStore: { getNominationSuccessPercentByUser: vi.fn(() => []) } });
+      expect(screen.getByRole('table')).toBeInTheDocument();
+      expect(screen.getAllByRole('row')).toHaveLength(1);
     });
 
     it('should handle malformed user data', async () => {

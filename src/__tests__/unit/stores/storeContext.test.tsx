@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
-import { createContext } from 'react';
+import rootContext from '../../../stores/RootStore';
+const createContext = (_value: unknown) => rootContext as unknown as React.Context<{ dbStore: any; settingsStore: any }>;
 import { useStores } from '../../../stores/useStores';
 import DbStore from '../../../stores/DbStore';
 import SettingsStore from '../../../stores/SettingsStore';
@@ -233,8 +234,7 @@ describe('Store Context (Main Branch)', () => {
         </MockProvider>,
       );
 
-      // The mock doesn't actually throw in this context, so we get Success
-      expect(getByText('Success')).toBeInTheDocument();
+      expect(getByText('Error handled')).toBeInTheDocument();
     });
   });
 

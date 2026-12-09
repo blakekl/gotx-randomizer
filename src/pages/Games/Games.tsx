@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useStores } from '../../stores/useStores';
-import { Game } from '../../models/game';
+import { ApiGame } from '../../api/operations';
+import { LoadFeedback } from '../../api/LoadFeedback';
+import { useGamePool } from './useGamePool';
 import Pagination from '../../components/Pagination';
 import classNames from 'classnames';
 import GameDisplay from '../Randomizer/GameDisplay/GameDisplay';
@@ -8,120 +10,24 @@ import Settings from '../Randomizer/Settings/Settings';
 import { observer } from 'mobx-react-lite';
 
 const Games = observer(() => {
-  const { dbStore, settingsStore } = useStores();
-  const { allGames } = dbStore;
-  const [gameList, setGameList] = useState(new Array<Game>());
+  const { settingsStore } = useStores();
+  const { feature, games } = useGamePool();
   const [indexRange, setIndexRange] = useState([0, 0]);
   const [titleFilter, setTitleFilter] = useState('');
-  const [selectedGame, setSelectedGame] = useState<Game | null>(null);
+  const [selectedGame, setSelectedGame] = useState<ApiGame | null>(null);
   const [hovered, setHovered] = useState(0);
 
-  const gamePool = useMemo(() => {
-    let newPool: Game[] = [];
-    if (settingsStore.includeGotmRunnerUp) {
-      newPool = newPool.concat(allGames.gotmRunnerUp);
-    }
-    if (settingsStore.includeGotmWinners) {
-      newPool = newPool.concat(allGames.gotmWinners);
-    }
-    if (settingsStore.includeRetrobits) {
-      newPool = newPool.concat(allGames.retrobits);
-    }
-    if (settingsStore.includeRpgRunnerUp) {
-      newPool = newPool.concat(allGames.rpgRunnerUp);
-    }
-    if (settingsStore.includeRpgWinners) {
-      newPool = newPool.concat(allGames.rpgWinners);
-    }
+  const gameList = games.filter((game) =>
+    [game.title, game.titleEu, game.titleJp, game.titleOther, game.titleUsa, game.titleWorld]
+      .some((title) => title?.toLocaleLowerCase().includes(titleFilter.trim().toLocaleLowerCase())));
 
-    // Remove duplicates, since there is overlap between the different programs.
-    newPool = newPool.filter(
-      (game, index, list) => index === list.findIndex((x) => x.id === game.id),
-    );
-
-    const newMax =
-      newPool
-        .map((x) => x.time_to_beat)
-        .reduce(
-          (aggregate: number, current) => Math.max(aggregate, current || 0),
-          0,
-        ) || Number.MAX_SAFE_INTEGER;
-    const newMin =
-      newPool
-        .map((x) => x.time_to_beat)
-        .reduce(
-          (aggregate: number, current) =>
-            Math.min(aggregate, Math.round(current || 0)),
-          Number.MAX_SAFE_INTEGER,
-        ) || 0;
-
-    if (newMax !== newMin) {
-      settingsStore.setHltbMax(newMax);
-      settingsStore.setHltbMin(newMin);
-    }
-
-    newPool = newPool
-      .filter(
-        (x) =>
-          settingsStore.includeHiddenGames ||
-          settingsStore.hiddenGames.includes(x.id) === false,
-      )
-      .filter(
-        (x) =>
-          (x.time_to_beat || 0) >= settingsStore.hltbFilter[0] &&
-          (x.time_to_beat || 0) <= settingsStore.hltbFilter[1],
-      );
-    return newPool;
-  }, [
-    allGames,
-    settingsStore.includeGotmRunnerUp,
-    settingsStore.includeGotmWinners,
-    settingsStore.includeRetrobits,
-    settingsStore.includeRpgRunnerUp,
-    settingsStore.includeRpgWinners,
-    settingsStore.includeHiddenGames,
-    settingsStore.hiddenGames,
-    settingsStore.hltbFilter,
-  ]);
-
-  useMemo(() => {
-    const escapeRegex = /[.*+?^${}()|[\]\\]/g;
-    const escapedFilter = titleFilter
-      .trim()
-      .toLocaleLowerCase()
-      .replace(escapeRegex, '\\$&');
-    const filteredPool = gamePool.filter((x) =>
-      [x.title_eu, x.title_jap, x.title_other, x.title_usa, x.title_world]
-        .map((x) => x?.toLocaleLowerCase())
-        .join()
-        .match(`.*${escapedFilter}.*`),
-    );
-    setGameList(filteredPool);
-  }, [gamePool, titleFilter]);
-
-  const handleRowClicked = (e: React.MouseEvent, game: Game) => {
-    let element: HTMLElement | null = e.target as HTMLElement;
-    let isButton = false;
-    while (!isButton && element?.tagName !== 'TD') {
-      isButton = (element as HTMLElement).tagName === 'BUTTON';
-      if (isButton) {
-        if ((e.target as HTMLElement).textContent?.trim() === 'Copy') {
-          void navigator.clipboard.writeText(`${game.screenscraper_id}`);
-        } else {
-          settingsStore.toggleHiddenGame(game.id);
-        }
-      }
-      element = element?.parentElement || null;
-    }
-    if (!isButton) {
-      setSelectedGame(game);
-    }
-  };
 
   return (
     <>
       <h1 className="title is-1 has-text-centered">Games</h1>
       <Settings />
+      <LoadFeedback feature={feature} label="games" />
+      {(feature.status === 'success' || feature.status === 'empty') && gameList.length === 0 && <div role="status" className="notification">No games match these settings.</div>}
       <div className="field mt-4">
         <p className="control has-icons-left">
           <input
@@ -151,7 +57,7 @@ const Games = observer(() => {
             <tr
               key={x.id}
               // onClick={() => setSelectedGame(x)}
-              onClick={(e) => handleRowClicked(e, x)}
+              onClick={() => setSelectedGame(x)}
               className={classNames({
                 'is-selected':
                   (selectedGame && x.id === selectedGame.id) ||
@@ -161,19 +67,31 @@ const Games = observer(() => {
               onMouseLeave={() => setHovered(0)}
             >
               <td>
+                <span role="button" tabIndex={0} onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault(); setSelectedGame(x);
+                  }
+                }}>
                 {[
-                  x.title_other,
-                  x.title_jap,
-                  x.title_eu,
-                  x.title_usa,
-                  x.title_world,
+                  x.title,
+                  x.titleOther,
+                  x.titleJp,
+                  x.titleEu,
+                  x.titleUsa,
+                  x.titleWorld,
                 ]
                   .filter((x) => x && x?.length > 0)
                   .pop()}
+                </span>
               </td>
               <td className="has-text-right">
                 <button
                   title="copy screenscraper id "
+                  disabled={x.screenscraperId === null}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    if (x.screenscraperId !== null) void navigator.clipboard.writeText(x.screenscraperId);
+                  }}
                   className="button is-secondary has-tooltip-active"
                 >
                   <span className="icon is-small">
@@ -185,6 +103,7 @@ const Games = observer(() => {
               <td className="has-text-right">
                 <button
                   title="Hides game in randomizer"
+                  onClick={(event) => { event.stopPropagation(); settingsStore.toggleHiddenGame(x.id); }}
                   className={classNames({
                     button: true,
                     'is-small': true,

@@ -10,7 +10,7 @@ interface Request<K> {
 }
 
 // One owner per feature. Callers share its pending promise, not independent cancellation leases.
-class Feature<K, T> {
+export class Feature<K, T> {
   status: LoadStatus = 'idle';
   data: T | null = null;
   error: ApiError | null = null;
