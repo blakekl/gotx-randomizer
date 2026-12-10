@@ -138,3 +138,74 @@ export async function loadGame(id: number, signal: AbortSignal): Promise<ApiGame
   const data = await requestGraphql(GAME, { id }, signal);
   return game(data.game);
 }
+
+export const GAME_POOLS = {
+  gotmRunnerUp: { nominationType: 'gotm', winner: false },
+  gotmWinners: { nominationType: 'gotm', winner: true },
+  retrobits: { nominationType: 'retro' },
+  rpgRunnerUp: { nominationType: 'rpg', winner: false },
+  rpgWinners: { nominationType: 'rpg', winner: true },
+} as const;
+export type GamePool = keyof typeof GAME_POOLS;
+const POOL = `query GamesByNomination($nominationType: String!, $winner: Boolean, $limit: Int!, $offset: Int!) {
+  gamesByNomination(nominationType: $nominationType, winner: $winner, limit: $limit, offset: $offset) {
+    id title titleUsa titleEu titleJp titleWorld titleOther developer genres systems
+    year imgUrl timeToBeat screenscraperId igdbId
+  }
+}`;
+
+async function collection<T>(query: string, field: string, variables: Record<string, unknown>, parse: (value: unknown) => T, signal: AbortSignal): Promise<T[]> {
+  const result: T[] = [];
+  const seen = new Set<string>();
+  for (let offset = 0; offset <= MAX_OFFSET; offset += PAGE_SIZE) {
+    const data = await requestGraphql(query, { ...variables, limit: PAGE_SIZE, offset }, signal);
+    const rows = data[field];
+    if (!Array.isArray(rows)) return payloadError();
+    if (rows.length > PAGE_SIZE) throw new ApiError('pagination', 'API page exceeded the requested limit.');
+    const page = Array.from(rows, (item: unknown) => parse(item));
+    const signature = JSON.stringify(page);
+    if (page.length === PAGE_SIZE && seen.has(signature)) throw new ApiError('pagination', 'API pagination did not progress.');
+    seen.add(signature);
+    result.push(...page);
+    if (page.length < PAGE_SIZE) return result;
+  }
+  throw new ApiError('pagination', 'Complete dataset exceeds supported pagination range.');
+}
+
+export async function loadGamePools(key: string, signal: AbortSignal): Promise<ApiGame[]> {
+  const games = new Map<number, ApiGame>();
+  for (const name of key ? key.split(',') : []) {
+    if (!Object.prototype.hasOwnProperty.call(GAME_POOLS, name)) throw new ApiError('input', 'Unknown game pool.');
+    const page = await collection(POOL, 'gamesByNomination', GAME_POOLS[name as GamePool], (row) => game(row) ?? payloadError(), signal);
+    for (const item of page) games.set(item.id, item);
+  }
+  return [...games.values()];
+}
+
+export interface ApiNomination {
+  gameId: number | null;
+  title: string | null;
+  userName: string | null;
+  date: string | null;
+  gameDescription: string | null;
+  themeTitle: string | null;
+  themeDescription: string | null;
+  nominationType: string;
+  winner: boolean;
+}
+const NOMINATIONS = `query GameNominations($gameId: Int!, $limit: Int!, $offset: Int!) {
+  nominationDataByGameId(gameId: $gameId, limit: $limit, offset: $offset) {
+    gameId title userName date gameDescription themeTitle themeDescription nominationType winner
+  }
+}`;
+export async function loadGameNominations(gameId: number, signal: AbortSignal): Promise<ApiNomination[]> {
+  return collection(NOMINATIONS, 'nominationDataByGameId', { gameId }, (value) => {
+    const row = record(value);
+    if (typeof row.winner !== 'boolean') return payloadError();
+    return {
+      gameId: nullableInteger(row.gameId), title: nullableText(row.title), userName: nullableText(row.userName),
+      date: nullableText(row.date), gameDescription: nullableText(row.gameDescription), themeTitle: nullableText(row.themeTitle),
+      themeDescription: nullableText(row.themeDescription), nominationType: text(row.nominationType), winner: row.winner,
+    };
+  }, signal);
+}

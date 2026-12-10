@@ -66,12 +66,13 @@ const initDbClient = async () => {
         `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${file}`,
     });
     const response = await fetch(databaseUrl);
+    if (!response.ok) throw new Error('Unable to load the legacy database.');
     const blob = await response.blob();
     const arrayBuffer = await new Response(blob).arrayBuffer();
     const buffer = new Uint8Array(arrayBuffer);
     db = new SQL.Database(buffer);
-  } catch (e) {
-    console.error(e);
+  } catch {
+    throw new Error('Unable to initialize the legacy database.');
   }
 
   return {

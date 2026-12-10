@@ -5,6 +5,9 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import Games from '../../../pages/Games/Games';
 import { createMockGame } from '../../../test-utils/fixtures/gameData';
+vi.mock('../../../api/useFeature', async () => ({
+  useFeature: (await import('../../test-utils/apiPresentationFixture')).usePresentationFeature,
+}));
 
 // Mock games data
 const mockGames = [

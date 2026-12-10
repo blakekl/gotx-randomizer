@@ -1,15 +1,38 @@
 import { observer } from 'mobx-react-lite';
 import { useStores } from '../../../stores/useStores';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import NominationList from './NominationList';
 import { Game } from '../../../models/game';
+import { ApiGame, loadGameNominations } from '../../../api/operations';
+import { useFeature } from '../../../api/useFeature';
+import { LoadFeedback } from '../../../api/LoadFeedback';
+import { NominationType } from '../../../models/game';
 
 interface GameDisplayProps {
-  game: Game;
+  game: Game | ApiGame;
 }
 
-const GameDisplay = observer(({ game }: GameDisplayProps) => {
+const ApiNominations = observer(({ id }: { id: number }) => {
+  const feature = useFeature(loadGameNominations, id);
+  return <><LoadFeedback feature={feature} label="nominations" />
+    {feature.status === 'empty' && <p>No nominations found.</p>}
+    <NominationList showTitle={false} nominations={(feature.data ?? []).map((row) => ({
+      game_id: row.gameId ?? id, game_title: row.title ?? '', user_name: row.userName ?? '',
+      date: row.date ?? '', game_description: row.gameDescription ?? '', theme_title: row.themeTitle ?? '',
+      theme_description: row.themeDescription ?? '', nomination_type: row.nominationType as NominationType, winner: row.winner,
+    }))} />
+  </>;
+});
+
+const GameDisplay = observer(({ game: input }: GameDisplayProps) => {
   const { settingsStore, dbStore } = useStores();
+  const api = 'title' in input;
+  const game = useMemo(() => 'title' in input ? {
+    id: input.id, title_usa: input.titleUsa, title_world: input.titleWorld,
+    title_eu: input.titleEu, title_jap: input.titleJp, title_other: input.titleOther,
+    year: input.year, system: input.systems?.join(', '), developer: input.developer,
+    img_url: input.imgUrl ?? '', time_to_beat: input.timeToBeat, screenscraper_id: input.screenscraperId,
+  } : input, [input]);
   const [imgLoaded, setImgLoaded] = useState(false);
   const imgElement = useRef<HTMLImageElement>(null);
   const [mainTitle, setMainTitle] = useState<JSX.Element | null>(null);
@@ -87,9 +110,9 @@ const GameDisplay = observer(({ game }: GameDisplayProps) => {
         </>,
       );
 
-    setMainTitle(flaggedTitles[0] || null);
+    setMainTitle(flaggedTitles[0] || ('title' in input ? <>{input.title}</> : null));
     setSubtitles(flaggedTitles.slice(1));
-  }, [game]);
+  }, [game, input]);
 
   return (
     <div data-gameid={game.id} data-testid="game-display">
@@ -191,10 +214,10 @@ const GameDisplay = observer(({ game }: GameDisplayProps) => {
           )}
         </div>
       </section>
-      <NominationList
+      {api ? <ApiNominations key={game.id} id={game.id} /> : <NominationList
         showTitle={false}
         nominations={dbStore.getNominationsByGame(game.id)}
-      ></NominationList>
+      ></NominationList>}
     </div>
   );
 });

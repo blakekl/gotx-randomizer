@@ -9,10 +9,13 @@ import {
 } from '../../test-utils/mockStores';
 import DbStore from '../../../stores/DbStore';
 import SettingsStore from '../../../stores/SettingsStore';
+vi.mock('../../../api/useFeature', async () => ({
+  useFeature: (await import('../../test-utils/apiPresentationFixture')).usePresentationFeature,
+}));
 
 const mockGame = {
   id: 1,
-  title_usa: 'Test Game USA',
+  title_usa: 'Test Game',
   title_world: 'Test Game World',
   title_eu: 'Test Game EU',
   title_jap: 'テストゲーム',
