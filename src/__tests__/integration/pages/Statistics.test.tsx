@@ -8,6 +8,11 @@ import {
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Statistics from '../../../pages/Statistics/Statistics';
+
+vi.mock('../../../api/operations', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../../api/operations')>(),
+  loadStatistic: vi.fn(async () => [{ label: 'Synthetic chart row', value: 3 }]),
+}));
 import {
   createMockDbStore,
   createMockSettingsStore,
@@ -298,7 +303,7 @@ describe('Statistics Page Integration', () => {
   });
 
   describe('data loading', () => {
-    it('should render charts with data from database methods', async () => {
+    it('should render charts with data from API operations', async () => {
       renderWithStores();
 
       await waitFor(() => {

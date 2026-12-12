@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { ThemeWithStatus } from '../../../models/game';
+import { ApiThemeSummary } from '../../../api/operations';
 
 type ThemeTypeFilter = 'All' | 'GotM' | 'Retrobit' | 'RPG' | 'GotY';
 
-export const useThemeFiltering = (allThemes: ThemeWithStatus[]) => {
+export const useThemeFiltering = <T extends Pick<ApiThemeSummary, 'title' | 'nomination_type'>>(allThemes: T[]) => {
   const [titleFilter, setTitleFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState<ThemeTypeFilter>('All');
 

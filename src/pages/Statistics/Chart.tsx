@@ -3,7 +3,7 @@ import HighchartsReact from 'highcharts-react-official';
 import highchartsExport from 'highcharts/modules/exporting';
 import { observer } from 'mobx-react-lite';
 import { SeriesType, LabeledStat } from '../../models/game';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
 import Pagination from '../../components/Pagination';
 
@@ -17,6 +17,8 @@ const Chart = observer(({ data, title, name }: ChartProps) => {
   const [chartType, setChartType] = useState(SeriesType.BAR);
   const [chartMenuOpen, setChartMenuOpen] = useState(false);
   const [indexRange, setIndexRange] = useState([0, 0]);
+  const blurTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(blurTimer.current), []);
 
   const chartOptions = useMemo(
     () => ({
@@ -59,7 +61,10 @@ const Chart = observer(({ data, title, name }: ChartProps) => {
         >
           <div className="dropdown-trigger">
             <button
-              onBlur={() => setTimeout(() => setChartMenuOpen(false), 100)}
+              onBlur={() => {
+                clearTimeout(blurTimer.current);
+                blurTimer.current = setTimeout(() => setChartMenuOpen(false), 100);
+              }}
               onClick={() => setChartMenuOpen(!chartMenuOpen)}
               className="button"
               aria-haspopup="true"

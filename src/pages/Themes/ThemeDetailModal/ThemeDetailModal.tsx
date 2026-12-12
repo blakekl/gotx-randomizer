@@ -1,9 +1,11 @@
 import classNames from 'classnames';
 import { Link } from 'react-router-dom';
-import { ThemeWithStatus, getThemeTypeDisplay } from '../../../models/game';
+import { NominationType, getThemeTypeDisplay } from '../../../models/game';
+import { ApiThemeSummary } from '../../../api/operations';
+import { displayDate } from '../../../api/dates';
 
 interface ThemeDetailModalProps {
-  theme: ThemeWithStatus | null;
+  theme: ApiThemeSummary | null;
   onClose: () => void;
 }
 
@@ -18,12 +20,12 @@ const ThemeDetailModal = ({ theme, onClose }: ThemeDetailModalProps) => {
             <div className="content">
               <p>
                 <strong>Type:</strong>{' '}
-                {getThemeTypeDisplay(theme.nomination_type)}
+                {getThemeTypeDisplay(theme.nomination_type as NominationType)}
               </p>
               <p>
                 <strong>Date:</strong>{' '}
                 {theme.creation_date
-                  ? new Date(theme.creation_date).toLocaleDateString()
+                  ? displayDate(theme.creation_date)
                   : 'TBD'}
               </p>
               {theme.description && (

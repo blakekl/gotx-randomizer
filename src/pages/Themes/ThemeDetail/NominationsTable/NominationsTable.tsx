@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import {
-  NominationWithGame,
-  getBestGameTitle,
-  Game,
-} from '../../../../models/game';
+  ThemeNomination as NominationWithGame,
+  themeGameTitle as getBestGameTitle,
+  ThemeGame as Game,
+} from '../../themePresentation';
 import classNames from 'classnames';
 
 interface NominationsTableProps {

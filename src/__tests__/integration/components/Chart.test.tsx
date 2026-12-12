@@ -378,6 +378,21 @@ describe('Chart Component Integration', () => {
   });
 
   describe('performance', () => {
+    it('cancels a pending dropdown blur when unmounted', () => {
+      vi.useFakeTimers();
+      try {
+        const { unmount } = render(<Chart data={mockData} title="Blur cleanup" name="Series" />);
+        const before = vi.getTimerCount();
+        fireEvent.blur(screen.getByRole('button', { name: /Type: bar/i }));
+        expect(vi.getTimerCount()).toBe(before + 1);
+        unmount();
+        expect(vi.getTimerCount()).toBe(before);
+      } finally {
+        vi.clearAllTimers();
+        vi.useRealTimers();
+      }
+    });
+
     it('should not cause memory leaks on unmount', () => {
       const { unmount } = render(
         <Chart

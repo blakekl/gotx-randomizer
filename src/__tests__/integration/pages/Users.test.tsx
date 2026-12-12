@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import React from 'react';
@@ -73,6 +73,18 @@ const renderWithStores = (
     settingsStore: mockSettingsStore,
   };
 
+  vi.stubEnv('VITE_GRAPHQL_ENDPOINT', 'https://api.example.test/graphql');
+  vi.stubGlobal('fetch', vi.fn(async (_url, init) => {
+    const { query } = JSON.parse(init?.body as string);
+    const rows = mockDbStore.getNominationSuccessPercentByUser!();
+    return new Response(JSON.stringify({ data: query.includes('nominationSuccessPercentByUser') ? {
+      nominationSuccessPercentByUser: rows.map((user: typeof mockUsers[number], index: number) => ({
+        id: user.id, name: user.name, earnedPoints: 3.5, rank: index + 1,
+        successRate: user.success_rate, nominations: user.nominations, wins: user.wins,
+      })),
+    } : query.includes('nominationDataByUserId') ? { nominationDataByUserId: [] } : { completionsByUserId: [] } }));
+  }));
+
   return render(
     <BrowserRouter>
       <MockStoreContext.Provider value={mockContext}>
@@ -83,6 +95,7 @@ const renderWithStores = (
 };
 
 describe('Users Page Integration', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
   beforeEach(() => {
     vi.clearAllMocks();
   });

@@ -1,6 +1,8 @@
 import { observer } from 'mobx-react-lite';
 import { useParams, Navigate } from 'react-router-dom';
-import { useStores } from '../../../stores/useStores';
+import { loadThemeDetail } from '../../../api/operations';
+import { useFeature } from '../../../api/useFeature';
+import { LoadFeedback } from '../../../api/LoadFeedback';
 import { NominationType } from '../../../models/game';
 import { ThemeHeader } from './ThemeHeader/ThemeHeader';
 import { GotmThemeDetail } from './GotmThemeDetail/GotmThemeDetail';
@@ -11,63 +13,37 @@ import { GotwotypThemeDetail } from './GotwotypThemeDetail/GotwotypThemeDetail';
 
 const ThemeDetail = observer(() => {
   const { themeId } = useParams<{ themeId: string }>();
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call
-  const { dbStore } = useStores();
-
-  if (!themeId) {
+  const themeIdNum = Number(themeId);
+  const feature = useFeature(loadThemeDetail, themeIdNum);
+  if (!themeId || !/^\d+$/.test(themeId) || !Number.isInteger(themeIdNum) || themeIdNum < 1 || themeIdNum > 2147483647) {
     return <Navigate to="/404" replace />;
   }
-
-  const themeIdNum = parseInt(themeId, 10);
-  if (isNaN(themeIdNum)) {
+  if (feature.status !== 'success' && feature.status !== 'empty') {
+    return <LoadFeedback feature={feature} label="theme details" />;
+  }
+  if (!feature.data) {
     return <Navigate to="/404" replace />;
   }
-
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
-  const result = dbStore.getThemeDetailWithCategories(themeIdNum);
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-  const { theme, nominations } = result;
-
-  if (!theme) {
-    return <Navigate to="/404" replace />;
-  }
-
-  // Determine theme type and render appropriate component
+  const { theme, nominations } = feature.data;
   const renderThemeContent = () => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-    const themeType = theme.nomination_type;
-
-    switch (themeType) {
+    switch (theme.nomination_type) {
       case NominationType.GOTM:
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         return <GotmThemeDetail nominations={nominations} />;
-
       case NominationType.RETROBIT:
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         return <RetrobitsThemeDetail nominations={nominations} />;
-
       case NominationType.RPG:
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         return <RpgThemeDetail nominations={nominations} />;
-
       case NominationType.GOTY:
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         return <GotyThemeDetail nominations={nominations} />;
-
       case NominationType.GOTWOTY:
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         return <GotwotypThemeDetail nominations={nominations} />;
-
       default:
-        // Fallback to GotM format for unknown types
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         return <GotmThemeDetail nominations={nominations} />;
     }
   };
 
   return (
     <div className="container">
-      {/* eslint-disable-next-line @typescript-eslint/no-unsafe-assignment */}
       <ThemeHeader theme={theme} />
       {renderThemeContent()}
     </div>

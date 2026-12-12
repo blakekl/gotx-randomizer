@@ -1,12 +1,14 @@
 import classNames from 'classnames';
-import { ThemeWithStatus, getThemeTypeDisplay } from '../../../models/game';
+import { NominationType, getThemeTypeDisplay } from '../../../models/game';
+import { ApiThemeSummary } from '../../../api/operations';
+import { displayDate } from '../../../api/dates';
 
 interface ThemeTableProps {
-  themes: ThemeWithStatus[];
+  themes: ApiThemeSummary[];
   indexRange: number[];
-  selectedTheme: ThemeWithStatus | null;
+  selectedTheme: ApiThemeSummary | null;
   hoveredTheme: number;
-  onThemeClick: (theme: ThemeWithStatus) => void;
+  onThemeClick: (theme: ApiThemeSummary) => void;
   onThemeHover: (themeId: number) => void;
   onThemeLeave: () => void;
 }
@@ -52,10 +54,10 @@ const ThemeTable = ({
                 </div>
               )}
             </td>
-            <td>{getThemeTypeDisplay(theme.nomination_type)}</td>
+            <td>{getThemeTypeDisplay(theme.nomination_type as NominationType)}</td>
             <td>
               {theme.creation_date
-                ? new Date(theme.creation_date).toLocaleDateString()
+                ? displayDate(theme.creation_date)
                 : 'TBD'}
             </td>
             <td className="has-text-right">

@@ -1,13 +1,20 @@
 import { Link } from 'react-router-dom';
 import {
-  CurrentTheme,
+  Game,
+  NominationType,
   getBestGameTitle,
   getThemeTypeDisplay,
   getThemeIcon,
 } from '../../../models/game';
+import { CurrentWinner } from '../../../api/operations';
+import { displayDate } from '../../../api/dates';
 
 interface CurrentThemeCardProps {
-  currentTheme: CurrentTheme;
+  currentTheme: {
+    nominationType: NominationType;
+    theme: { id: number; title: string; creation_date: string; nominationCount: number };
+    winners: (Game | CurrentWinner)[];
+  };
 }
 
 const CurrentThemeCard = ({ currentTheme }: CurrentThemeCardProps) => {
@@ -36,9 +43,7 @@ const CurrentThemeCard = ({ currentTheme }: CurrentThemeCardProps) => {
                 <span className="tag is-primary">
                   Date:{' '}
                   {currentTheme.theme.creation_date
-                    ? new Date(
-                        currentTheme.theme.creation_date,
-                      ).toLocaleDateString()
+                    ? displayDate(currentTheme.theme.creation_date)
                     : 'TBD'}
                 </span>
               </div>
@@ -61,10 +66,10 @@ const CurrentThemeCard = ({ currentTheme }: CurrentThemeCardProps) => {
                   </h5>
                   <div className="content">
                     {currentTheme.winners
-                      .sort((a, b) => (a.year || 0) - (b.year || 0)) // Sort by year, oldest to newest
+                      .slice().sort((a, b) => Number(a.year || 0) - Number(b.year || 0))
                       .map((winner, winnerIndex) => (
                         <div key={winnerIndex} className="mb-2">
-                          <strong>{getBestGameTitle(winner)}</strong>
+                          <strong>{'title' in winner ? winner.title : getBestGameTitle(winner)}</strong>
                           {winner.year && (
                             <span className="tag is-small is-primary ml-2">
                               {String(winner.year)}
