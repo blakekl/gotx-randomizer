@@ -9,10 +9,11 @@ import {
 import { MemoryRouter } from 'react-router-dom';
 import Statistics from '../../../pages/Statistics/Statistics';
 
-vi.mock('../../../api/operations', async (importOriginal) => ({
-  ...await importOriginal<typeof import('../../../api/operations')>(),
-  loadStatistic: vi.fn(async () => [{ label: 'Synthetic chart row', value: 3 }]),
+vi.mock('../../../api/statistics', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../../api/statistics')>(),
+  loadStatisticsTab: vi.fn(async () => Object.fromEntries(Object.keys(STATISTICS).map(key => [key, [{ label: 'Synthetic chart row', value: 3 }]]))),
 }));
+import { STATISTICS } from '../../../api/operations';
 import {
   createMockDbStore,
   createMockSettingsStore,

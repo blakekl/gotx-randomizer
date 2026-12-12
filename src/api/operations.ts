@@ -270,7 +270,7 @@ export async function loadMembers(_key: void, signal: AbortSignal): Promise<ApiM
   }, signal);
 }
 
-const STATISTICS = {
+export const STATISTICS = {
   mostCompletedGames: ['mostCompletedGames', 'title', 'completions', null],
   mostCompletedGotmGames: ['mostCompletedGames', 'title', 'completions', 'gotm'],
   mostCompletedGotyGames: ['mostCompletedGames', 'title', 'completions', 'goty'],
@@ -357,9 +357,12 @@ export async function loadStatistic(key: Statistic, signal: AbortSignal): Promis
   const filter = nominationType ? `, nominationType: "${nominationType}"` : key === 'mostNominatedLosers' ? ', losersOnly: true' : '';
   return collection(`query Statistic($limit: Int!, $offset: Int!) {
     ${field}(limit: $limit, offset: $offset${filter}) { ${label} ${value} }
-  }`, field, {}, (input) => {
-    const row = record(input);
-    const amount = row[value] === null && value === 'value' ? 0 : finite(row[value]);
-    return { label: text(row[label]), value: key === 'avgTimeToBeatByMonth' || key === 'totalTimeToBeatByMonth' ? Number(amount.toFixed(2)) : amount };
-  }, signal);
+  }`, field, {}, (input) => parseStatisticRow(key, input), signal);
+}
+
+export function parseStatisticRow(key: Statistic, input: unknown): { label: string; value: number } {
+  const [, label, value] = STATISTICS[key];
+  const row = record(input);
+  const amount = row[value] === null && value === 'value' ? 0 : finite(row[value]);
+  return { label: text(row[label]), value: key === 'avgTimeToBeatByMonth' || key === 'totalTimeToBeatByMonth' ? Number(amount.toFixed(2)) : amount };
 }
