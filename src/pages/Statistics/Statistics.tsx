@@ -1,12 +1,12 @@
 import * as Highcharts from 'highcharts';
-import { useStores } from '../../stores/useStores';
+
 import { observer } from 'mobx-react-lite';
 import classNames from 'classnames';
-import Chart from './Chart';
+import Chart from './ApiChart';
 import { useMediaQuery } from 'react-responsive';
 import { useSearchParams } from 'react-router-dom';
 import { useEffect } from 'react';
-import { labeledStatDto } from '../../models/game';
+
 
 enum Tabs {
   COMPLETIONS = 'completions',
@@ -16,38 +16,28 @@ enum Tabs {
 
 const Statistics = observer(() => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { dbStore } = useStores();
-  const mostCompletedGames = dbStore.getMostCompletedGames();
-  const mostCompletedGotmGames = dbStore.getMostCompletedGotmGames();
-  const mostCompletedGotyGames = dbStore.getMostCompletedGotyGames();
-  const mostCompletedRetrobitGames = dbStore.getMostCompletedRetrobitGames();
-  const mostCompletedRetrobitYearGames =
-    dbStore.getMostCompletedRetrobitYearGames();
-  const mostCompletedRpgGames = dbStore.getMostCompletedRpgGames();
-  const newestCompletedGames = dbStore.getNewestCompletions();
-  const newestGotmCompletions = dbStore.getNewestGotmCompletions();
-  const newestGotwotyCompletions = dbStore.getNewestGotwotyCompletions();
-  const newestGotyCompletions = dbStore.getNewestGotyCompletions();
-  const newestRetrobitCompletions = dbStore.getNewestRetrobitCompletions();
-  const newestRpgCompletions = dbStore.getNewestRpgCompletions();
-  const nominationsBeforeWin = dbStore.getTotalNominationsBeforeWinByGame();
-  const topNominationWinsByUser = dbStore.getTopNominationWinsByUser();
-  const mostNominatedGames = dbStore.getMostNominatedGames();
-  const mostNominatedLosers = dbStore.getMostNominatedLoserGames();
-  const avgTimeToBeatByMonth = dbStore
-    .getAvgTimeToBeatByMonth()
-    .map((x) => ({ label: x.label, value: Number(x.value?.toFixed(2)) || 0 }));
-  const totalTimeToBeatByMonth = dbStore
-    .getTotalTimeToBeatByMonth()
-    .map((x) => ({ label: x.label, value: Number(x.value?.toFixed(2)) || 0 }));
-  const longestMonthsByAvgTimeToBeat =
-    dbStore.getLongestMonthsByAvgTimeToBeat();
-  const shortestMonthsByAvgTimeToBeat =
-    dbStore.getShortestMonthsByAvgTimeToBeat();
-  const mostNominatedGamesByUser = dbStore.getMostNominatedGamesByUser();
-  const nominationSuccessPercentByUser = dbStore
-    .getNominationSuccessPercentByUser()
-    .map((x) => labeledStatDto([x.name, x.success_rate]) || []);
+  const mostCompletedGames = 'mostCompletedGames';
+  const mostCompletedGotmGames = 'mostCompletedGotmGames';
+  const mostCompletedGotyGames = 'mostCompletedGotyGames';
+  const mostCompletedRetrobitGames = 'mostCompletedRetrobitGames';
+  const mostCompletedRetrobitYearGames = 'mostCompletedRetrobitYearGames';
+  const mostCompletedRpgGames = 'mostCompletedRpgGames';
+  const newestCompletedGames = 'newestCompletions';
+  const newestGotmCompletions = 'newestGotmCompletions';
+  const newestGotwotyCompletions = 'newestGotwotyCompletions';
+  const newestGotyCompletions = 'newestGotyCompletions';
+  const newestRetrobitCompletions = 'newestRetrobitCompletions';
+  const newestRpgCompletions = 'newestRpgCompletions';
+  const nominationsBeforeWin = 'totalNomsBeforeWinByGame';
+  const topNominationWinsByUser = 'topNominationWinsByUser';
+  const mostNominatedGames = 'mostNominatedGames';
+  const mostNominatedLosers = 'mostNominatedLosers';
+  const avgTimeToBeatByMonth = 'avgTimeToBeatByMonth';
+  const totalTimeToBeatByMonth = 'totalTimeToBeatByMonth';
+  const longestMonthsByAvgTimeToBeat = 'longestMonthsByAvgTimeToBeat';
+  const shortestMonthsByAvgTimeToBeat = 'shortestMonthsByAvgTimeToBeat';
+  const mostNominatedGamesByUser = 'mostNominatedGamesByUser';
+  const nominationSuccessPercentByUser = 'nominationSuccessPercentByUser';
   const isDark = useMediaQuery({ query: '(prefers-color-scheme: dark)' });
 
   useEffect(() => {

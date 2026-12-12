@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NominationWithGame, Game } from '../../../../models/game';
+import { ThemeNomination as NominationWithGame, ThemeGame as Game } from '../../themePresentation';
 import { WinnerCard } from '../WinnerCard/WinnerCard';
 import { NominationsTable } from '../NominationsTable/NominationsTable';
 import GameDisplay from '../../../Randomizer/GameDisplay/GameDisplay';

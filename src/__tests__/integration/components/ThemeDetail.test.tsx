@@ -1,8 +1,26 @@
 import { describe, it, expect, vi } from 'vitest';
 import { screen } from '@testing-library/react';
-import { render } from '../../../test-utils/test-utils';
+import { render as renderView } from '../../../test-utils/test-utils';
+import { loadThemeDetail } from '../../../api/operations';
 import ThemeDetail from '../../../pages/Themes/ThemeDetail/ThemeDetail';
 import { NominationType } from '../../../models/game';
+
+vi.mock('../../../api/operations', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../../api/operations')>(), loadThemeDetail: vi.fn(),
+}));
+
+// Preserve presentation scenarios at the asynchronous API seam, not SQLite.
+const render = (view: React.ReactElement, options: { storeOverrides: { dbStore: { getThemeDetailWithCategories: () => typeof mockThemeData | { theme: null; nominations: never[] } } } }) => {
+  const data = options.storeOverrides.dbStore.getThemeDetailWithCategories();
+  vi.mocked(loadThemeDetail).mockResolvedValue(data.theme ? {
+    theme: { ...data.theme, winnerCount: 1 },
+    nominations: [{ description: 'Test nomination', winner: true, yearCategory: 'pre 96', game: {
+      id: 1, title: 'Test Game', titleWorld: 'Test Game', titleUsa: null, titleEu: null, titleJp: null, titleOther: null,
+      year: '1995', systems: ['SNES'], genres: ['Action'], developer: 'Test Developer', imgUrl: 'test.jpg', timeToBeat: 10, screenscraperId: '123',
+    } }],
+  } : null);
+  return renderView(view);
+};
 
 // Mock the theme detail components
 vi.mock(
@@ -123,7 +141,7 @@ const mockThemeData = {
 
 describe('ThemeDetail Router Component', () => {
   describe('theme type routing', () => {
-    it('should render GotM theme detail for gotm type', () => {
+    it('should render GotM theme detail for gotm type', async () => {
       const gotmThemeData = {
         ...mockThemeData,
         theme: { ...mockThemeData.theme, nomination_type: NominationType.GOTM },
@@ -137,13 +155,13 @@ describe('ThemeDetail Router Component', () => {
         },
       });
 
-      expect(screen.getByTestId('gotm-theme-detail')).toBeInTheDocument();
+      expect(await screen.findByTestId('gotm-theme-detail')).toBeInTheDocument();
       expect(
         screen.getByText('GotM Theme Detail - 1 nominations'),
       ).toBeInTheDocument();
     });
 
-    it('should render Retrobit theme detail for retrobit type', () => {
+    it('should render Retrobit theme detail for retrobit type', async () => {
       const retrobitThemeData = {
         ...mockThemeData,
         theme: {
@@ -160,13 +178,13 @@ describe('ThemeDetail Router Component', () => {
         },
       });
 
-      expect(screen.getByTestId('retrobit-theme-detail')).toBeInTheDocument();
+      expect(await screen.findByTestId('retrobit-theme-detail')).toBeInTheDocument();
       expect(
         screen.getByText('Retrobit Theme Detail - 1 nominations'),
       ).toBeInTheDocument();
     });
 
-    it('should render RPG theme detail for rpg type', () => {
+    it('should render RPG theme detail for rpg type', async () => {
       const rpgThemeData = {
         ...mockThemeData,
         theme: { ...mockThemeData.theme, nomination_type: NominationType.RPG },
@@ -180,13 +198,13 @@ describe('ThemeDetail Router Component', () => {
         },
       });
 
-      expect(screen.getByTestId('rpg-theme-detail')).toBeInTheDocument();
+      expect(await screen.findByTestId('rpg-theme-detail')).toBeInTheDocument();
       expect(
         screen.getByText('RPG Theme Detail - 1 nominations'),
       ).toBeInTheDocument();
     });
 
-    it('should render GotY theme detail for goty type', () => {
+    it('should render GotY theme detail for goty type', async () => {
       const gotyThemeData = {
         ...mockThemeData,
         theme: { ...mockThemeData.theme, nomination_type: NominationType.GOTY },
@@ -200,13 +218,13 @@ describe('ThemeDetail Router Component', () => {
         },
       });
 
-      expect(screen.getByTestId('goty-theme-detail')).toBeInTheDocument();
+      expect(await screen.findByTestId('goty-theme-detail')).toBeInTheDocument();
       expect(
         screen.getByText('GotY Theme Detail - 1 nominations'),
       ).toBeInTheDocument();
     });
 
-    it('should render GOTWOTY theme detail for gotwoty type', () => {
+    it('should render GOTWOTY theme detail for gotwoty type', async () => {
       const gotwotyThemeData = {
         ...mockThemeData,
         theme: {
@@ -223,7 +241,7 @@ describe('ThemeDetail Router Component', () => {
         },
       });
 
-      expect(screen.getByTestId('gotwoty-theme-detail')).toBeInTheDocument();
+      expect(await screen.findByTestId('gotwoty-theme-detail')).toBeInTheDocument();
       expect(
         screen.getByText('GOTWOTY Theme Detail - 1 nominations'),
       ).toBeInTheDocument();
@@ -231,7 +249,7 @@ describe('ThemeDetail Router Component', () => {
   });
 
   describe('theme header rendering', () => {
-    it('should render theme header with theme information', () => {
+    it('should render theme header with theme information', async () => {
       render(<ThemeDetail />, {
         storeOverrides: {
           dbStore: {
@@ -240,13 +258,13 @@ describe('ThemeDetail Router Component', () => {
         },
       });
 
-      expect(screen.getByText('Test Theme')).toBeInTheDocument();
+      expect(await screen.findByText('Test Theme')).toBeInTheDocument();
       expect(screen.getByText('Test theme description')).toBeInTheDocument();
     });
   });
 
   describe('error handling', () => {
-    it('should handle missing theme data gracefully', () => {
+    it('should handle missing theme data gracefully', async () => {
       render(<ThemeDetail />, {
         storeOverrides: {
           dbStore: {
@@ -259,12 +277,12 @@ describe('ThemeDetail Router Component', () => {
       });
 
       // Should redirect when theme is null
-      expect(screen.getByTestId('navigate')).toBeInTheDocument();
+      expect(await screen.findByTestId('navigate')).toBeInTheDocument();
     });
   });
 
   describe('default case handling', () => {
-    it('should default to GotM theme detail for unknown types', () => {
+    it('should default to GotM theme detail for unknown types', async () => {
       const unknownTypeThemeData = {
         ...mockThemeData,
         theme: { ...mockThemeData.theme, nomination_type: 'unknown' as any },
@@ -279,7 +297,7 @@ describe('ThemeDetail Router Component', () => {
       });
 
       // Should default to GotM theme detail
-      expect(screen.getByTestId('gotm-theme-detail')).toBeInTheDocument();
+      expect(await screen.findByTestId('gotm-theme-detail')).toBeInTheDocument();
     });
   });
 });

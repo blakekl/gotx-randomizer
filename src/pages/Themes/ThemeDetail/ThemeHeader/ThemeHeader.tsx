@@ -1,9 +1,9 @@
 import React from 'react';
-import { ThemeWithStatus } from '../../../../models/game';
-import { getThemeTypeDisplay, getThemeIcon } from '../../../../models/game';
+import { ApiThemeSummary } from '../../../../api/operations';
+import { NominationType, getThemeTypeDisplay, getThemeIcon } from '../../../../models/game';
 
 interface ThemeHeaderProps {
-  theme: ThemeWithStatus;
+  theme: Pick<ApiThemeSummary, 'title' | 'nomination_type' | 'creation_date' | 'nominationCount' | 'description'>;
 }
 
 export const ThemeHeader: React.FC<ThemeHeaderProps> = ({ theme }) => {
@@ -15,12 +15,12 @@ export const ThemeHeader: React.FC<ThemeHeaderProps> = ({ theme }) => {
             <div>
               <h1 className="title is-2 mb-2">
                 <span className="icon mr-3">
-                  <i className={getThemeIcon(theme.nomination_type)}></i>
+                  <i className={getThemeIcon(theme.nomination_type as NominationType)}></i>
                 </span>
                 {theme.title || 'Upcoming Theme'}
               </h1>
               <p className="subtitle is-4 mt-2">
-                {getThemeTypeDisplay(theme.nomination_type)}
+                {getThemeTypeDisplay(theme.nomination_type as NominationType)}
               </p>
             </div>
           </div>

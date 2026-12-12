@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import {
-  NominationWithGame,
-  getBestGameTitle,
-  Game,
-} from '../../../../models/game';
+  ThemeNomination as NominationWithGame,
+  themeGameTitle as getBestGameTitle,
+  ThemeGame as Game,
+} from '../../themePresentation';
 import classNames from 'classnames';
 
 interface WinnerCardProps {
@@ -21,6 +21,7 @@ export const WinnerCard: React.FC<WinnerCardProps> = ({
 }) => {
   const [isHovered, setIsHovered] = useState(false);
   const displayCategory = categoryLabel || winner.yearCategory;
+  const image = 'title' in winner.game ? winner.game.imgUrl : winner.game.img_url;
 
   const handleCardClick = () => {
     if (onGameClick) {
@@ -69,13 +70,13 @@ export const WinnerCard: React.FC<WinnerCardProps> = ({
         >
           {getBestGameTitle(winner.game)}
         </p>
-        {winner.game.img_url && (
+        {image && (
           <figure
             className="image mb-3"
             style={{ height: '200px', overflow: 'hidden' }}
           >
             <img
-              src={winner.game.img_url}
+              src={image}
               alt={getBestGameTitle(winner.game)}
               style={{
                 borderRadius: '6px',

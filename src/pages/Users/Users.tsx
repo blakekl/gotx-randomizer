@@ -1,36 +1,32 @@
 import classNames from 'classnames';
 import Pagination from '../../components/Pagination';
-import { UserListItem } from '../../models/game';
-import { useEffect, useState } from 'react';
+import { ApiMember, loadMembers } from '../../api/operations';
+import { useMemo, useState } from 'react';
 import { useStores } from '../../stores/useStores';
 import UserDisplay from './UserDisplay/UserDisplay';
+import { useFeature } from '../../api/useFeature';
+import { LoadFeedback } from '../../api/LoadFeedback';
+import { observer } from 'mobx-react-lite';
 
-const Users = () => {
-  const { dbStore, settingsStore } = useStores();
-  const [allUsers, setAllUsers] = useState(new Array<UserListItem>());
-  const [userList, setUserList] = useState(new Array<UserListItem>());
+const Users = observer(() => {
+  const { settingsStore } = useStores();
+  const feature = useFeature(loadMembers, undefined);
   const [indexRange, setIndexRange] = useState([0, 0]);
   const [usernameFilter, setUsernameFilter] = useState(
     settingsStore.myUserName ?? '',
   );
-  const [selectedUser, setSelectedUser] = useState<UserListItem | null>(null);
+  const [selectedUser, setSelectedUser] = useState<ApiMember | null>(null);
   const [hovered, setHovered] = useState(0);
 
-  useEffect(() => {
-    setAllUsers(dbStore.getNominationSuccessPercentByUser());
-  }, [dbStore]);
-
-  useEffect(() => {
-    let newPoolArray = [...allUsers];
-    newPoolArray = newPoolArray.filter((x) =>
-      x.name.toLocaleLowerCase().includes(usernameFilter),
-    );
-    setUserList(newPoolArray);
-  }, [allUsers, usernameFilter]);
+  const userList = useMemo(() => (feature.data ?? []).filter((user) =>
+    user.name.toLocaleLowerCase().includes(usernameFilter.toLocaleLowerCase()),
+  ), [feature.data, usernameFilter]);
 
   return (
     <>
       <h1 className="title is-1 has-text-centered">Users</h1>
+      <LoadFeedback feature={feature} label="members" />
+      {feature.status === 'empty' && <p>No members found.</p>}
       <div className="field">
         <p className="control has-icons-left">
           <input
@@ -73,10 +69,10 @@ const Users = () => {
             >
               <td>{x.rank}</td>
               <td>{x.name}</td>
-              <td className="has-text-centered">{x.earned_points}</td>
+              <td className="has-text-centered">{x.earnedPoints}</td>
               <td className="has-text-centered">{x.nominations}</td>
               <td className="has-text-centered">{x.wins}</td>
-              <td className="has-text-right">{x.success_rate}%</td>
+              <td className="has-text-right">{Math.floor(x.successRate)}%</td>
             </tr>
           ))}
         </tbody>
@@ -107,6 +103,6 @@ const Users = () => {
       </div>
     </>
   );
-};
+});
 
 export default Users;

@@ -209,3 +209,157 @@ export async function loadGameNominations(gameId: number, signal: AbortSignal): 
     };
   }, signal);
 }
+
+export interface ApiMember {
+  id: number;
+  name: string;
+  earnedPoints: number;
+  rank: number;
+  nominations: number;
+  wins: number;
+  successRate: number;
+}
+function finite(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : payloadError();
+}
+export async function loadMemberNominations(userId: number, signal: AbortSignal): Promise<ApiNomination[]> {
+  return collection(`query MemberNominations($userId: Int!, $limit: Int!, $offset: Int!) {
+    nominationDataByUserId(userId: $userId, limit: $limit, offset: $offset) {
+      gameId title userName date gameDescription themeTitle themeDescription nominationType winner
+    }
+  }`, 'nominationDataByUserId', { userId }, (value) => {
+    const row = record(value);
+    if (typeof row.winner !== 'boolean') return payloadError();
+    return {
+      gameId: nullableInteger(row.gameId), title: nullableText(row.title), userName: nullableText(row.userName),
+      date: nullableText(row.date), gameDescription: nullableText(row.gameDescription), themeTitle: nullableText(row.themeTitle),
+      themeDescription: nullableText(row.themeDescription), nominationType: text(row.nominationType), winner: row.winner,
+    };
+  }, signal);
+}
+export interface ApiCompletion {
+  id: number;
+  title: string;
+  date: string;
+  nominationType: string;
+  themeId: number | null;
+  rpgAchievements: boolean;
+}
+export async function loadMemberCompletions(userId: number, signal: AbortSignal): Promise<ApiCompletion[]> {
+  return collection(`query MemberCompletions($userId: Int!, $limit: Int!, $offset: Int!) {
+    completionsByUserId(userId: $userId, limit: $limit, offset: $offset) {
+      id title date nominationType themeId rpgAchievements
+    }
+  }`, 'completionsByUserId', { userId }, (value) => {
+    const row = record(value);
+    if (typeof row.rpgAchievements !== 'boolean') return payloadError();
+    return { id: integer(row.id), title: text(row.title), date: text(row.date), nominationType: text(row.nominationType), themeId: nullableInteger(row.themeId), rpgAchievements: row.rpgAchievements };
+  }, signal);
+}
+export async function loadMembers(_key: void, signal: AbortSignal): Promise<ApiMember[]> {
+  return collection(`query Members($limit: Int!, $offset: Int!) {
+    nominationSuccessPercentByUser(limit: $limit, offset: $offset) {
+      id name earnedPoints rank nominations wins successRate
+    }
+  }`, 'nominationSuccessPercentByUser', {}, (value) => {
+    const row = record(value);
+    return {
+      id: integer(row.id), name: text(row.name), earnedPoints: finite(row.earnedPoints),
+      rank: integer(row.rank), nominations: integer(row.nominations), wins: integer(row.wins), successRate: finite(row.successRate),
+    };
+  }, signal);
+}
+
+const STATISTICS = {
+  mostCompletedGames: ['mostCompletedGames', 'title', 'completions', null],
+  mostCompletedGotmGames: ['mostCompletedGames', 'title', 'completions', 'gotm'],
+  mostCompletedGotyGames: ['mostCompletedGames', 'title', 'completions', 'goty'],
+  mostCompletedRetrobitGames: ['mostCompletedGames', 'title', 'completions', 'retro'],
+  mostCompletedRetrobitYearGames: ['mostCompletedGames', 'title', 'completions', 'gotwoty'],
+  mostCompletedRpgGames: ['mostCompletedGames', 'title', 'completions', 'rpg'],
+  newestCompletions: ['newestCompletions', 'title', 'completions', null],
+  newestGotmCompletions: ['newestCompletions', 'title', 'completions', 'gotm'],
+  newestGotwotyCompletions: ['newestCompletions', 'title', 'completions', 'gotwoty'],
+  newestGotyCompletions: ['newestCompletions', 'title', 'completions', 'goty'],
+  newestRetrobitCompletions: ['newestCompletions', 'title', 'completions', 'retro'],
+  newestRpgCompletions: ['newestCompletions', 'title', 'completions', 'rpg'],
+  totalNomsBeforeWinByGame: ['totalNomsBeforeWinByGame', 'title', 'total', null],
+  topNominationWinsByUser: ['topNominationWinsByUser', 'name', 'wins', null],
+  mostNominatedGames: ['mostNominatedGames', 'title', 'total', null],
+  mostNominatedLosers: ['mostNominatedGames', 'title', 'total', null],
+  avgTimeToBeatByMonth: ['avgTimeToBeatByMonth', 'theme', 'value', null],
+  totalTimeToBeatByMonth: ['totalTimeToBeatByMonth', 'theme', 'value', null],
+  longestMonthsByAvgTimeToBeat: ['longestMonthsByAvgTimeToBeat', 'theme', 'value', null],
+  shortestMonthsByAvgTimeToBeat: ['shortestMonthsByAvgTimeToBeat', 'theme', 'value', null],
+  mostNominatedGamesByUser: ['mostNominatedGamesByUser', 'name', 'nominations', null],
+  nominationSuccessPercentByUser: ['nominationSuccessPercentByUser', 'name', 'successRate', null],
+} as const;
+export type Statistic = keyof typeof STATISTICS;
+export interface ApiThemeSummary {
+  id: number;
+  nomination_type: string | null;
+  creation_date: string;
+  description: string | null;
+  title: string | null;
+  nominationCount: number;
+  winnerCount: number;
+  status: string;
+}
+export async function loadThemes(_key: void, signal: AbortSignal): Promise<ApiThemeSummary[]> {
+  return collection(`query Themes($limit: Int!, $offset: Int!) {
+    themesWithStatus(limit: $limit, offset: $offset) {
+      id nominationType creationDate description displayTitle nominationCount winnerCount status
+    }
+  }`, 'themesWithStatus', {}, (value) => {
+    const row = record(value);
+    return {
+      id: integer(row.id), nomination_type: nullableText(row.nominationType), creation_date: text(row.creationDate),
+      description: nullableText(row.description), title: nullableText(row.displayTitle),
+      nominationCount: integer(row.nominationCount), winnerCount: integer(row.winnerCount), status: text(row.status),
+    };
+  }, signal);
+}
+export interface ApiThemeNomination {
+  description: string;
+  winner: boolean;
+  yearCategory: string;
+  user_name?: string;
+  game: Omit<ApiGame, 'igdbId'>;
+}
+export async function loadThemeDetail(id: number, signal: AbortSignal) {
+  const themes = await loadThemes(undefined, signal);
+  const theme = themes.find((row) => row.id === id);
+  if (!theme) return null;
+  const nominations = await collection(`query ThemeDetail($themeId: Int!, $limit: Int!, $offset: Int!) {
+    themeDetailWithCategories(themeId: $themeId, limit: $limit, offset: $offset) {
+      gameId gameTitle titleWorld titleUsa titleEu titleJp titleOther developer genres systems year
+      screenscraperId imgUrl timeToBeat nominationDescription userName winner yearCategory
+    }
+  }`, 'themeDetailWithCategories', { themeId: id }, (value): ApiThemeNomination => {
+    const row = record(value);
+    if (typeof row.winner !== 'boolean') return payloadError();
+    return {
+      description: nullableText(row.nominationDescription) ?? '', winner: row.winner,
+      yearCategory: text(row.yearCategory), user_name: nullableText(row.userName) ?? undefined,
+      game: {
+        id: integer(row.gameId), title: text(row.gameTitle), titleWorld: nullableText(row.titleWorld),
+        titleUsa: nullableText(row.titleUsa), titleEu: nullableText(row.titleEu), titleJp: nullableText(row.titleJp),
+        titleOther: nullableText(row.titleOther), developer: nullableText(row.developer), genres: strings(row.genres),
+        systems: strings(row.systems), year: nullableText(row.year), screenscraperId: nullableText(row.screenscraperId),
+        imgUrl: nullableText(row.imgUrl), timeToBeat: nullableInteger(row.timeToBeat),
+      },
+    };
+  }, signal);
+  return { theme, nominations };
+}
+export async function loadStatistic(key: Statistic, signal: AbortSignal): Promise<{ label: string; value: number }[]> {
+  const [field, label, value, nominationType] = STATISTICS[key];
+  const filter = nominationType ? `, nominationType: "${nominationType}"` : key === 'mostNominatedLosers' ? ', losersOnly: true' : '';
+  return collection(`query Statistic($limit: Int!, $offset: Int!) {
+    ${field}(limit: $limit, offset: $offset${filter}) { ${label} ${value} }
+  }`, field, {}, (input) => {
+    const row = record(input);
+    const amount = row[value] === null && value === 'value' ? 0 : finite(row[value]);
+    return { label: text(row[label]), value: key === 'avgTimeToBeatByMonth' || key === 'totalTimeToBeatByMonth' ? Number(amount.toFixed(2)) : amount };
+  }, signal);
+}

@@ -9,7 +9,7 @@ import { LoadFeedback } from '../../../api/LoadFeedback';
 import { NominationType } from '../../../models/game';
 
 interface GameDisplayProps {
-  game: Game | ApiGame;
+  game: Game | Omit<ApiGame, 'igdbId'>;
 }
 
 const ApiNominations = observer(({ id }: { id: number }) => {

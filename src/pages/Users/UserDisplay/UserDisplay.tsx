@@ -1,16 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
-  CompletionListItem,
-  NominationListItem,
   UserListItem,
+  NominationType,
   nominationTypeToPoints,
 } from '../../../models/game';
-import { useStores } from '../../../stores/useStores';
+import { loadMemberNominations, loadMemberCompletions } from '../../../api/operations';
+import { useFeature } from '../../../api/useFeature';
+import { LoadFeedback } from '../../../api/LoadFeedback';
+import { observer } from 'mobx-react-lite';
 import NominationList from '../../Randomizer/GameDisplay/NominationList';
 import classNames from 'classnames';
 
 interface UserDisplayProps {
-  user: UserListItem;
+  user: Pick<UserListItem, 'id' | 'name'>;
 }
 
 enum Tabs {
@@ -18,20 +20,14 @@ enum Tabs {
   COMPLETIONS,
 }
 
-const UserDisplay = ({ user }: UserDisplayProps) => {
-  const { dbStore } = useStores();
-  const [nominations, setNominations] = useState(
-    new Array<NominationListItem>(),
-  );
-  const [completions, setCompletions] = useState(
-    new Array<CompletionListItem>(),
-  );
+const UserDisplay = observer(({ user }: UserDisplayProps) => {
+  const nominationFeature = useFeature(loadMemberNominations, user.id);
+  const completionFeature = useFeature(loadMemberCompletions, user.id);
+  const nominations = nominationFeature.data ?? [];
+  const completions = (completionFeature.data ?? []).map((row) => ({
+    ...row, points: nominationTypeToPoints(row.themeId ?? 0, row.nominationType as NominationType, row.rpgAchievements),
+  }));
   const [activeTab, setActiveTab] = useState<Tabs>(Tabs.NOMINATIONS);
-
-  useEffect(() => {
-    setNominations(dbStore.getNominationsByUser(user.id));
-    setCompletions(dbStore.getCompletionsByUserId(user.id));
-  }, [dbStore, user]);
 
   return (
     <>
@@ -59,13 +55,23 @@ const UserDisplay = ({ user }: UserDisplayProps) => {
         </ul>
       </div>
       {activeTab === Tabs.NOMINATIONS && (
+        <>
+        <LoadFeedback feature={nominationFeature} label="member nominations" />
+        {nominationFeature.status === 'empty' && <p>No nominations found.</p>}
         <NominationList
           showTitle={true}
-          nominations={nominations}
+          nominations={nominations.map((row) => ({
+            game_id: row.gameId ?? 0, game_title: row.title ?? '', user_name: row.userName ?? '', date: row.date ?? '',
+            game_description: row.gameDescription ?? '', theme_title: row.themeTitle ?? '', theme_description: row.themeDescription ?? '',
+            nomination_type: row.nominationType as NominationType, winner: row.winner,
+          }))}
         ></NominationList>
+        </>
       )}
       {activeTab === Tabs.COMPLETIONS && (
         <>
+          <LoadFeedback feature={completionFeature} label="member completions" />
+          {completionFeature.status === 'empty' && <p>No completions found.</p>}
           <p>
             disclaimer: * points may not be accurate. This is just calculated
             from the completions table, which is not guaranteed to be good. But
@@ -78,15 +84,7 @@ const UserDisplay = ({ user }: UserDisplayProps) => {
                 <th className="">Earned Points</th>
                 <th className="has-text-centered"></th>
                 <th className="has-text-right">
-                  {completions
-                    .map((x) =>
-                      nominationTypeToPoints(
-                        x.theme_id,
-                        x.nomination_type,
-                        x.retroachievements,
-                      ),
-                    )
-                    .reduce((current, sum) => (sum += current), 0)}
+                  {completionFeature.status === 'success' ? completions.reduce((sum, row) => sum + row.points, 0) : completionFeature.status === 'empty' ? 0 : '—'}
                 </th>
               </tr>
               <tr className="title is-3 is-primary">
@@ -96,29 +94,12 @@ const UserDisplay = ({ user }: UserDisplayProps) => {
               </tr>
             </thead>
             <tbody>
-              {completions
-                .map((x) => ({
-                  ...x,
-                  points: nominationTypeToPoints(
-                    x.theme_id,
-                    x.nomination_type,
-                    x.retroachievements,
-                  ),
-                }))
-                .map((x) => (
+              {completions.map((x) => (
                   <tr key={x.id}>
                     <td>
-                      {[
-                        x.title_other,
-                        x.title_jap,
-                        x.title_eu,
-                        x.title_usa,
-                        x.title_world,
-                      ]
-                        .filter((y) => y && y.length > 0)
-                        .pop()}
+                      {x.title}
                     </td>
-                    <td className="has-text-centered">{x.nomination_type}</td>
+                    <td className="has-text-centered">{x.nominationType}</td>
                     <td className="has-text-right is-size-4">
                       {x.points === 0.5 ? '½' : `${x.points}`}
                     </td>
@@ -130,5 +111,5 @@ const UserDisplay = ({ user }: UserDisplayProps) => {
       )}
     </>
   );
-};
+});
 export default UserDisplay;

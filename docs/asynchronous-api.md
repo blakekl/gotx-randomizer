@@ -10,12 +10,13 @@ and `credentials: 'omit'`; no authentication headers or SQLite fallback exist.
 Cross-origin access still requires the API operator's CORS configuration.
 No deployed API or production data is needed to run the synthetic tests.
 
-Games browsing, direct game details/nominations and Randomizer now use the API.
-Cold entry to these routes does not initialize SQLite or request its database/WASM
-assets. Stats, themes, theme details and users remain behind `LegacyBoundary`;
-entering one calls `RootStore.loadLegacy()` and initializes the legacy store on
-demand, with an error/Retry boundary. SQLite remains bundled for these routes:
-this is not full SQLite retirement or production cutover.
+Games browsing, direct game details/nominations, Randomizer, themes, theme details,
+users and statistics now use the API. No route mounts a SQLite boundary.
+The obsolete `LegacyBoundary` and `RootStore.loadLegacy()` have been removed so
+the ordinary production graph no longer emits the SQLite snapshot. Historical
+database modules and the source asset remain for legacy tests, outside that graph;
+the type-only `dbStore` slot supports legacy component fixtures, not a fallback.
+This packaging correction is not production cutover or a clean statistics QA claim.
 
 `SettingsStore` still owns only the existing `completed` and `userName`
 localStorage keys and numeric hidden-game IDs. Pool toggles, Include hidden and
@@ -109,13 +110,37 @@ npm test
 npm run build
 npm run lint
 git diff --check
+node scripts/check-distribution.mjs
+node scripts/check-test-discovery.mjs
 ```
 
 The focused ApiStore suite stubs the native fetch boundary with synthetic native
 Response objects and deferred responses. It exercises real RootStore, MobX,
 client, validation, pagination and lifecycle behavior, not live CORS or deployment.
 Mounted route tests separately cover direct-route changes, ignored aborts,
-late results, loading/empty/error/Retry and the real lazy initializer boundary.
+late results, loading/empty/error/Retry and absence of legacy initialization.
+
+The separate native Node distribution regression invokes the ordinary
+`npm run build -- --outDir .local/packaging-correction/dist` (including TypeScript
+checking and the unchanged Vite configuration). It requires generated HTML and
+JavaScript, scans every output file for snapshot extensions and SQLite magic bytes,
+and checks textual assets for snapshot references and encoded SQLite headers.
+It does not filter or quarantine build output. An optional isolated output argument
+such as `.local/packaging-correction/reviewer-dist` keeps independent evidence apart.
+Run from the repository root with existing matching-lock dependencies; no service,
+database, install or private data inspection is needed. Only the chosen isolated
+build directory is regenerated; existing previews and `dist/` are not touched.
+The script is deliberately outside Vitest's test naming/discovery because it is a
+Node production-packaging gate, not a jsdom component test. Browser behavior and
+network verification remain separate independent gates. This scan is not a general
+detector for arbitrary encrypted/compressed/obfuscated databases.
+
+Vitest excludes private `.local/**` operational harnesses in addition to its
+standard default exclusions. `node scripts/check-test-discovery.mjs` checks the
+ordinary files-only discovery list without collecting or importing those harnesses,
+and requires representative unit and integration tests to remain discoverable.
+Run this separate native Node regression before `npm test` when auditing discovery;
+it does not replace the full test gate or run the private browser/API fixtures.
 
 ## Games and randomizer route contract
 

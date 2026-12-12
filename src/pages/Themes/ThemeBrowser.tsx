@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
-import { useStores } from '../../stores/useStores';
-import { ThemeWithStatus } from '../../models/game';
+import { useState } from 'react';
+import { ApiThemeSummary, loadThemes } from '../../api/operations';
+import { useFeature } from '../../api/useFeature';
+import { LoadFeedback } from '../../api/LoadFeedback';
 import Pagination from '../../components/Pagination';
 import { observer } from 'mobx-react-lite';
 import { useThemeFiltering } from './hooks/useThemeFiltering';
@@ -9,17 +10,15 @@ import ThemeTable from './ThemeTable/ThemeTable';
 import ThemeDetailModal from './ThemeDetailModal/ThemeDetailModal';
 
 const ThemeBrowser = observer(() => {
-  const { dbStore } = useStores();
+  const feature = useFeature(loadThemes, undefined);
   const [indexRange, setIndexRange] = useState([0, 0]);
-  const [selectedTheme, setSelectedTheme] = useState<ThemeWithStatus | null>(
+  const [selectedTheme, setSelectedTheme] = useState<ApiThemeSummary | null>(
     null,
   );
   const [hovered, setHovered] = useState(0);
 
   // Get themes with status (excluding upcoming themes for privacy)
-  const allThemes = useMemo(() => {
-    return dbStore.getThemesWithStatus();
-  }, [dbStore]);
+  const allThemes = feature.data ?? [];
 
   // Use shared filtering logic
   const {
@@ -30,7 +29,7 @@ const ThemeBrowser = observer(() => {
     filteredThemes,
   } = useThemeFiltering(allThemes);
 
-  const handleRowClicked = (theme: ThemeWithStatus) => {
+  const handleRowClicked = (theme: ApiThemeSummary) => {
     setSelectedTheme(theme);
   };
 
@@ -49,6 +48,8 @@ const ThemeBrowser = observer(() => {
   return (
     <div className="mt-6">
       <h2 className="title is-3">Theme History</h2>
+      <LoadFeedback feature={feature} label="theme history" />
+      {feature.status === 'empty' && <p>No themes found.</p>}
 
       <ThemeFilterControls
         typeFilter={typeFilter}
