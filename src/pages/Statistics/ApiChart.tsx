@@ -1,15 +1,13 @@
 import { observer } from 'mobx-react-lite';
-import { loadStatistic, Statistic } from '../../api/operations';
-import { useFeature } from '../../api/useFeature';
-import { LoadFeedback } from '../../api/LoadFeedback';
+import { Statistic } from '../../api/operations';
+import { useStatisticsData } from './useStatisticsTab';
 import Chart from './Chart';
 
 const ApiChart = observer(({ data, title, name }: { data: Statistic; title: string; name: string }) => {
-  const feature = useFeature(loadStatistic, data);
+  const rows = useStatisticsData()[data] ?? [];
   return <section aria-label={title}>
-    <LoadFeedback feature={feature} label={title} />
-    {feature.status === 'empty' && <p>No data for {title}.</p>}
-    <Chart data={feature.data ?? []} title={title} name={name} />
+    {rows.length === 0 && <p>No data for {title}.</p>}
+    <Chart data={rows} title={title} name={name} />
   </section>;
 });
 export default ApiChart;

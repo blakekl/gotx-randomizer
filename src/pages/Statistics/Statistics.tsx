@@ -4,8 +4,10 @@ import { observer } from 'mobx-react-lite';
 import classNames from 'classnames';
 import Chart from './ApiChart';
 import { useMediaQuery } from 'react-responsive';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useEffect } from 'react';
+import { LoadFeedback } from '../../api/LoadFeedback';
+import { StatisticsDataContext, useStatisticsTab } from './useStatisticsTab';
 
 
 enum Tabs {
@@ -16,6 +18,9 @@ enum Tabs {
 
 const Statistics = observer(() => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const activeTab = requestedTab === Tabs.COMPLETIONS || requestedTab === Tabs.TIME_TO_BEAT ? requestedTab : Tabs.NOMINATIONS;
+  const feature = useStatisticsTab(activeTab);
   const mostCompletedGames = 'mostCompletedGames';
   const mostCompletedGotmGames = 'mostCompletedGotmGames';
   const mostCompletedGotyGames = 'mostCompletedGotyGames';
@@ -292,13 +297,9 @@ const Statistics = observer(() => {
                 (searchParams.get('tab') as Tabs) === Tabs.NOMINATIONS,
             })}
           >
-            <a
-              onClick={() =>
-                setSearchParams(new URLSearchParams({ tab: Tabs.NOMINATIONS }))
-              }
-            >
+            <Link to={{ search: new URLSearchParams({ tab: Tabs.NOMINATIONS }).toString() }}>
               Nominations
-            </a>
+            </Link>
           </li>
           <li
             className={classNames({
@@ -306,13 +307,9 @@ const Statistics = observer(() => {
                 (searchParams.get('tab') as Tabs) === Tabs.COMPLETIONS,
             })}
           >
-            <a
-              onClick={() =>
-                setSearchParams(new URLSearchParams({ tab: Tabs.COMPLETIONS }))
-              }
-            >
+            <Link to={{ search: new URLSearchParams({ tab: Tabs.COMPLETIONS }).toString() }}>
               Completions
-            </a>
+            </Link>
           </li>
           <li
             className={classNames({
@@ -320,20 +317,16 @@ const Statistics = observer(() => {
                 (searchParams.get('tab') as Tabs) === Tabs.TIME_TO_BEAT,
             })}
           >
-            <a
-              onClick={() =>
-                setSearchParams(new URLSearchParams({ tab: Tabs.TIME_TO_BEAT }))
-              }
-            >
+            <Link to={{ search: new URLSearchParams({ tab: Tabs.TIME_TO_BEAT }).toString() }}>
               Time to Beat
-            </a>
+            </Link>
           </li>
         </ul>
       </div>
-      <div className="columns">
-        {tabsToHtmlMap.get(searchParams.get('tab') as Tabs) ||
-          tabsToHtmlMap.get(Tabs.NOMINATIONS)}
-      </div>
+      <LoadFeedback feature={feature} label="statistics" />
+      {feature.status === 'success' && feature.data && <StatisticsDataContext.Provider value={feature.data}>
+        <div className="columns">{tabsToHtmlMap.get(activeTab)}</div>
+      </StatisticsDataContext.Provider>}
     </>
   );
 });

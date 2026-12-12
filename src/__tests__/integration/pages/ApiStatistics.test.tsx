@@ -21,8 +21,12 @@ for (const [tab, field, row, expected] of [
   it(`loads ${tab} chart values from its matching public operation`, async () => {
     http.mockImplementation(async (_url, init) => {
       const { query } = JSON.parse(init?.body as string);
-      const operation = query.match(/\{\s*(\w+)\(/)?.[1];
-      return new Response(JSON.stringify({ data: { [operation ?? 'missing']: operation === field && !query.includes('nominationType:') && !query.includes('losersOnly:') ? [row] : [] } }));
+      const data: Record<string, unknown> = {};
+      for (const match of query.matchAll(/(\w+):\s*(\w+)\(([^)]*)\)/g)) {
+        const [, alias, operation, args] = match;
+        data[alias] = operation === field && !args.includes('nominationType:') && !args.includes('losersOnly:') ? [row] : [];
+      }
+      return new Response(JSON.stringify({ data }));
     });
     const root = new RootStore();
     root.dbStore = createMockDbStore() as RootStore['dbStore'];
