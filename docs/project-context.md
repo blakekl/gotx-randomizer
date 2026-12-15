@@ -1,5 +1,10 @@
 # 🎯 **GotX Randomizer - Project Context**
 
+Current source uses the public GraphQL API for every data route. See
+[asynchronous API](asynchronous-api.md) for current setup, ownership and checks.
+Older feature history/schema examples below are historical, not current
+client-side database instructions or fresh QA/production-readiness evidence.
+
 ## **Project Overview**
 
 The **GotX Randomizer** is a web application for browsing and randomizing games from various "Game of the X" community programs run by the Retro Handhelds Discord community.
@@ -95,9 +100,9 @@ The GotX programs maintain excitement through surprise theme reveals. Exposing u
 
 ### **Database:**
 
-- **SQLite** with SQL.js (client-side)
-- **479 tests** covering all functionality
-- **Type-safe queries** with proper DTOs
+- Public GraphQL operations with validated payloads and bounded pagination
+- Synthetic API/component tests; independent browser verification is a separate gate
+- Retained SQLite snapshot is recovery-only, never a build/test input or fallback
 
 ### **Key Patterns:**
 

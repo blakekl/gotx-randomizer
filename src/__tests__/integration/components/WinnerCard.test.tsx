@@ -1,8 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { screen } from '@testing-library/react';
 import { render } from '../../../test-utils/test-utils';
-import { WinnerCard } from '../../../pages/Themes/ThemeDetail/WinnerCard/WinnerCard';
+import { WinnerCard as ApiWinnerCard } from '../../../pages/Themes/ThemeDetail/WinnerCard/WinnerCard';
+import { toApiThemeNomination } from '../../test-utils/apiPresentationFixture';
 import { NominationWithGame, NominationType } from '../../../models/game';
+
+const WinnerCard = (props: Omit<React.ComponentProps<typeof ApiWinnerCard>, 'winner'> & { winner: NominationWithGame }) =>
+  <ApiWinnerCard {...props} winner={toApiThemeNomination(props.winner)} />;
 
 const mockWinner: NominationWithGame = {
   id: 1,

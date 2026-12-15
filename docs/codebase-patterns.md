@@ -1,5 +1,10 @@
 # 🔧 **GotX Randomizer - Codebase Patterns Reference**
 
+Current data ownership is documented in [asynchronous-api.md](asynchronous-api.md).
+DbStore/data-layer examples below are historical reference, not modules to
+reintroduce: all routes use the API; RootStore owns SettingsStore and ApiStore.
+Use synthetic fixtures, not the recovery-only snapshot, for tests.
+
 ## **Quick Reference for Development**
 
 This document provides copy-paste examples of established patterns in the codebase for consistent development.

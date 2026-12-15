@@ -1,8 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { screen } from '@testing-library/react';
 import { render } from '../../../test-utils/test-utils';
-import { RetrobitsThemeDetail } from '../../../pages/Themes/ThemeDetail/RetrobitsThemeDetail/RetrobitsThemeDetail';
+import { RetrobitsThemeDetail as ApiRetrobitsThemeDetail } from '../../../pages/Themes/ThemeDetail/RetrobitsThemeDetail/RetrobitsThemeDetail';
+import { toApiThemeNomination } from '../../test-utils/apiPresentationFixture';
 import { NominationWithGame, NominationType } from '../../../models/game';
+
+const RetrobitsThemeDetail = ({ nominations }: { nominations: NominationWithGame[] }) =>
+  <ApiRetrobitsThemeDetail nominations={nominations.map(toApiThemeNomination)} />;
 
 const mockNominations: NominationWithGame[] = [
   // Single winner

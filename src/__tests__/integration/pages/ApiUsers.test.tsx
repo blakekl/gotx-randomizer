@@ -15,8 +15,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 function mount() {
   const root = new RootStore();
-  // A legacy store returning no rows makes the pre-migration behavior observable.
-  root.dbStore = { getNominationSuccessPercentByUser: () => [] } as unknown as RootStore['dbStore'];
+
   render(<RootContext.Provider value={root}><MemoryRouter><Users /></MemoryRouter></RootContext.Provider>);
 }
 it('shows pending member loading rather than an empty successful table', () => {
@@ -56,7 +55,6 @@ it('loads member completion half points and RPG achievement points', async () =>
     return new Response(JSON.stringify({ data }));
   });
   const root = new RootStore();
-  root.dbStore = { getNominationsByUser: () => [], getCompletionsByUserId: () => [] } as unknown as RootStore['dbStore'];
   render(<RootContext.Provider value={root}><UserDisplay user={member(2)} /></RootContext.Provider>);
   fireEvent.click(screen.getByText('Completions'));
   expect(await screen.findByText('Half point')).toBeInTheDocument();
@@ -73,7 +71,6 @@ it('renders member nominations from the public API', async () => {
     ] } : { completionsByUserId: [] } }));
   });
   const root = new RootStore();
-  root.dbStore = { getNominationsByUser: () => [], getCompletionsByUserId: () => [] } as unknown as RootStore['dbStore'];
   render(<RootContext.Provider value={root}><UserDisplay user={member(2)} /></RootContext.Provider>);
   expect(await screen.findByText('Public nomination')).toBeInTheDocument();
 });

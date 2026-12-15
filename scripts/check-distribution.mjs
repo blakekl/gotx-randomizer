@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { readdir, readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inspectAsset } from './distribution-assets.mjs';
 
 // Run separately from jsdom/Vitest: this exercises the ordinary production build.
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -33,17 +34,7 @@ const violations = [];
 for (const filename of files) {
   const bytes = await readFile(filename);
   const relative = path.relative(path.resolve(root, output), filename);
-  // Inspect all output, not just assets reachable from the initial route.
-  if (/\.(?:sqlite3?|db)(?:$|[?#])/i.test(relative)) violations.push(`${relative}: snapshot extension`);
-  if (bytes.includes(Buffer.from('SQLite format 3\0'))) violations.push(`${relative}: SQLite magic bytes`);
-  if (/\.(?:html|js|css|json|map|svg|txt)$/i.test(filename)) {
-    const text = bytes.toString('utf8');
-    if (/\.(?:sqlite3?|db)(?=[?#"'`\s)\\]|$)/i.test(text)) violations.push(`${relative}: snapshot URL/reference`);
-    // SQLite's header also identifies inline base64 or percent-encoded snapshots.
-    if (/U1FMaXRlIGZvcm1hdCAz|SQLite(?:%20| )format(?:%20| )3(?:%00|\\0|\\x00)/i.test(text)) {
-      violations.push(`${relative}: encoded SQLite header`);
-    }
-  }
+  violations.push(...inspectAsset(relative, bytes));
 }
-assert.deepEqual(violations, [], 'Distribution must not publish SQLite snapshots or references');
-console.log(`PASS: ${files.length} production files checked; no SQLite snapshots or references`);
+assert.deepEqual(violations, [], 'Distribution must not publish SQLite snapshots, WASM or loaders');
+console.log(`PASS: ${files.length} production files checked; no SQLite snapshots, WASM or loaders`);

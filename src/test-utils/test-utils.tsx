@@ -2,7 +2,7 @@ import React, { ReactElement } from 'react';
 import { render, RenderOptions } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { vi } from 'vitest';
-import DbStore from '../stores/DbStore';
+import type { PresentationRecords } from '../__tests__/test-utils/presentationRecords';
 import SettingsStore from '../stores/SettingsStore';
 
 // Import the actual RootStore context
@@ -11,7 +11,7 @@ import rootStoreContext from '../stores/RootStore';
 // Create mock store context using RootStore pattern
 const createMockStoreContext = (
   overrides: {
-    dbStore?: Partial<DbStore>;
+    dbStore?: Partial<PresentationRecords>;
     settingsStore?: Partial<SettingsStore>;
   } = {},
 ) => {
@@ -170,7 +170,7 @@ const customRender = (
   options?: Omit<RenderOptions, 'wrapper'> & {
     initialEntries?: string[];
     storeOverrides?: {
-      dbStore?: Partial<DbStore>;
+      dbStore?: Partial<PresentationRecords>;
       settingsStore?: Partial<SettingsStore>;
     };
   },

@@ -1,8 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { screen } from '@testing-library/react';
 import { render } from '../../../test-utils/test-utils';
-import { NominationsTable } from '../../../pages/Themes/ThemeDetail/NominationsTable/NominationsTable';
+import { NominationsTable as ApiNominationsTable } from '../../../pages/Themes/ThemeDetail/NominationsTable/NominationsTable';
+import { toApiThemeNomination } from '../../test-utils/apiPresentationFixture';
 import { NominationWithGame, NominationType } from '../../../models/game';
+
+const NominationsTable = (props: Omit<React.ComponentProps<typeof ApiNominationsTable>, 'nominations'> & { nominations: NominationWithGame[] }) =>
+  <ApiNominationsTable {...props} nominations={props.nominations.map(toApiThemeNomination)} />;
 
 const mockNominations: NominationWithGame[] = [
   {

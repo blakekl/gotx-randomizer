@@ -3,7 +3,7 @@
 > **A comprehensive web application for exploring and randomizing games from the Retro Handhelds Discord community's "Game of the X" programs.**
 
 [![Live Application](https://img.shields.io/badge/🌐_Live_App-gotx.retrohandhelds.gg-blue?style=for-the-badge)](https://gotx.retrohandhelds.gg)
-[![Tests](https://img.shields.io/badge/Tests-479%2F479_Passing-brightgreen?style=for-the-badge)](#testing)
+[![Tests](https://img.shields.io/badge/Tests-Vitest-blue?style=for-the-badge)](#testing)
 [![TypeScript](https://img.shields.io/badge/TypeScript-100%25-blue?style=for-the-badge&logo=typescript)](#tech-stack)
 
 ---
@@ -15,7 +15,7 @@ The **GotX Randomizer** is your gateway to discovering games from the Retro Hand
 ### **🎯 Core Features**
 
 Engineering: [asynchronous GraphQL data foundation](docs/asynchronous-api.md)
-documents endpoint configuration, lazy feature loading and remaining SQLite ownership.
+documents endpoint configuration, lazy feature loading and recovery-only snapshot preservation.
 
 - **🎲 Game Randomizer** - Get random games from various GotX programs with customizable filters
 - **🏆 Theme Browser** - Explore the complete history of GotX themes across all programs
@@ -106,23 +106,22 @@ Special annual recognition for weekly standouts
 
 ### **Data & Performance**
 
-- **🗄️ SQLite** database with 2.7MB of community data
-- **⚡ sql.js** for client-side database operations
+- **Public GraphQL API** for all game, nomination, theme, user and statistics data
+- **Native fetch** with loading, error, Retry and cancellation states; no SQLite fallback
 - **🚀 Vite** for lightning-fast development and builds
 - **📦 Asset optimization** with content hashing
 
 ### **Quality & Testing**
 
-- **🧪 Vitest** testing framework with 479 passing tests
+- **🧪 Vitest** testing framework with synthetic unit/integration fixtures
 - **🎯 100% TypeScript** coverage for type safety
 - **🔍 ESLint + Prettier** for code quality and consistency
 - **🪝 Husky** for pre-commit hooks and quality gates
 
 ### **Deployment & CI/CD**
 
-- **🌐 Automated deployments** with database synchronization
-- **📈 Performance monitoring** and optimization
-- **🔄 15-minute update cycles** for fresh community data
+Publication and production operations are separately human-gated. Frontend builds
+do not download backups, generate snapshots or synchronize a database.
 
 ---
 
@@ -133,7 +132,7 @@ Special annual recognition for weekly standouts
 ```
 src/
 ├── components/          # Reusable UI components
-├── data/               # Database queries and initialization
+├── api/                # Public GraphQL operations and asynchronous features
 ├── models/             # TypeScript interfaces and DTOs
 ├── pages/              # Route-based page components
 │   ├── Randomizer/     # Game randomization features
@@ -147,7 +146,7 @@ src/
 
 ### **🔄 Data Flow**
 
-1. **SQLite Database** → Client-side sql.js processing
+1. **Public GraphQL API** → Validated, paginated native fetch operations
 2. **MobX Stores** → Reactive state management
 3. **React Components** → Type-safe UI rendering
 4. **Responsive Design** → Cross-device compatibility
@@ -169,7 +168,9 @@ git clone https://github.com/your-username/gotx-randomizer.git
 cd gotx-randomizer
 
 # Install dependencies
-npm install
+npm ci --ignore-scripts
+
+# Set public VITE_GRAPHQL_ENDPOINT; see docs/asynchronous-api.md
 
 # Start development server
 npm run dev
@@ -180,7 +181,7 @@ npm run dev
 ```bash
 npm run dev          # Start development server
 npm run build        # Build for production
-npm run test         # Run test suite (479 tests)
+npm run test         # Run current test suite
 npm run test:watch   # Run tests in watch mode
 npm run lint         # Run ESLint
 npm run prettier     # Format code with Prettier
@@ -190,11 +191,23 @@ npm run prettier     # Format code with Prettier
 
 ## 🧪 **Testing**
 
-The project maintains **100% test coverage** with **479 passing tests** across:
+Additional native gates: `node --test scripts/check-distribution-assets.mjs`,
+`node scripts/check-source-cleanup.mjs`, `node scripts/check-test-discovery.mjs`,
+and `node scripts/check-distribution.mjs .local/packaging-correction/implementation-dist`.
+The last command performs an isolated ordinary TypeScript/Vite build and scans
+every emitted file for SQLite/WASM assets, bytes and loader references.
+
+`src/gotx-randomizer.sqlite` is retained unchanged for recovery only, never a
+build/test input or output asset. The frontend SQL loader/store, dump parser and
+`updb` command are removed. Human-owned recovery tooling/inputs remain preserved;
+do not run recovery or publication commands for frontend setup/testing. No backup
+download or production access is needed. Browser QA remains a separate gate.
+
+The synthetic frontend suite covers supported API and UI contracts across:
 
 - **✅ Unit Tests** - Individual component and function testing
 - **✅ Integration Tests** - Page-level workflow testing
-- **✅ Database Tests** - Query validation and data integrity
+- **✅ API Tests** - Payload validation, pagination, failure, Retry and cancellation
 - **✅ UI Tests** - User interaction and accessibility testing
 
 ```bash
@@ -256,7 +269,7 @@ We welcome contributions to improve the GotX Randomizer! Here's how to get start
 ## 📈 **Performance**
 
 - **⚡ Fast initial load** - Optimized asset delivery
-- **🗄️ Efficient data processing** - Client-side SQLite operations
+- **🗄️ Bounded data loading** - Paginated API operations
 - **📱 Responsive design** - Smooth experience across devices
 - **🔄 Smart caching** - Optimized for repeat visits
 
@@ -273,7 +286,7 @@ We welcome contributions to improve the GotX Randomizer! Here's how to get start
 
 ### **Future Enhancements**
 
-- **🌐 Backend API** - Migration from SQLite to full backend
+- **🌐 API integration** - Source is API-backed; production cutover is separately gated
 - **👥 User authentication** - Personalized experiences
 - **🏆 Achievement system** - Gamification features
 - **📱 Mobile app** - Native mobile applications

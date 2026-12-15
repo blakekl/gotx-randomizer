@@ -6,7 +6,7 @@ import {
   createMockSettingsStore,
   MockStoreContext,
 } from '../../test-utils/mockStores';
-import DbStore from '../../../stores/DbStore';
+import type { PresentationRecords } from '../../test-utils/presentationRecords';
 import SettingsStore from '../../../stores/SettingsStore';
 import { UserListItem } from '../../../models/game';
 
@@ -64,7 +64,7 @@ const mockCompletions = [
 
 const renderWithStores = (
   mockStores: {
-    dbStore?: Partial<DbStore>;
+    dbStore?: Partial<PresentationRecords>;
     settingsStore?: Partial<SettingsStore>;
   } = {},
 ) => {
@@ -72,7 +72,7 @@ const renderWithStores = (
     getNominationsByUser: vi.fn(() => mockNominations),
     getCompletionsByUserId: vi.fn(() => mockCompletions),
     ...mockStores.dbStore,
-  }) as DbStore;
+  }) as PresentationRecords;
 
   const mockSettingsStore = createMockSettingsStore({
     ...mockStores.settingsStore,

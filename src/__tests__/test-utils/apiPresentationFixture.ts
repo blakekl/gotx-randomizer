@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useStores } from '../../stores/useStores';
-import type { Game } from '../../models/game';
+import type { Game, NominationWithGame } from '../../models/game';
+import type { PresentationRecords } from './presentationRecords';
 
 // Legacy presentation suites use their existing synthetic records through the
 // API-shaped feature seam. Network/cancellation contracts are tested separately
@@ -17,8 +18,13 @@ export function toApiGame(game: Game) {
     igdbId: null, timeToBeat: game.time_to_beat ?? null,
   };
 }
+export function toApiThemeNomination(row: NominationWithGame) {
+  return { description: row.description, winner: row.winner, yearCategory: row.yearCategory,
+    user_name: row.user_name, game: toApiGame(row.game) };
+}
+
 export function usePresentationFeature(loader: { name: string }, key: string | number) {
-  const { dbStore } = useStores();
+  const { dbStore } = useStores() as unknown as { dbStore: PresentationRecords };
   const data = useMemo(() => {
     if (typeof key === 'string') {
       const pools = dbStore.allGames;
