@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import userEvent from '@testing-library/user-event';
 import Navigation from '../../../Navigation';
 
 const renderWithRouter = (
@@ -36,6 +37,71 @@ describe('Navigation Component Integration', () => {
   });
 
   describe('navigation links', () => {
+    it('navigates through the native Themes link in the existing link order', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(
+        <>
+          <Navigation />
+          <Routes>
+            <Route path="/games" element={<h1>Games route</h1>} />
+            <Route path="/themes" element={<h1>Themes route</h1>} />
+          </Routes>
+        </>,
+        ['/games'],
+      );
+
+      expect(
+        screen.getByRole('heading', { name: 'Games route' }),
+      ).toBeInTheDocument();
+      const themes = screen.getByRole('link', { name: 'Themes' });
+      expect(themes).toHaveAttribute('href', '/themes');
+      expect(themes).toHaveClass('navbar-item');
+      expect(
+        Array.from(themes.parentElement!.querySelectorAll('a')).map(
+          (link) => link.textContent?.trim(),
+        ),
+      ).toEqual(['Home', 'Randomizer', 'Stats', 'Games', 'Themes', 'Users']);
+
+      await user.click(themes);
+
+      expect(
+        screen.getByRole('heading', { name: 'Themes route' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Games route' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('allows Themes navigation after opening the burger menu', async () => {
+      const user = userEvent.setup();
+      const { container } = renderWithRouter(
+        <>
+          <Navigation />
+          <Routes>
+            <Route path="/games" element={<h1>Games route</h1>} />
+            <Route path="/themes" element={<h1>Themes route</h1>} />
+          </Routes>
+        </>,
+        ['/games'],
+      );
+      const burger = screen.getByRole('button', { name: 'menu' });
+      const menu = container.querySelector('.navbar-menu');
+      expect(menu).not.toHaveClass('is-active');
+
+      await user.click(burger);
+
+      expect(burger).toHaveClass('is-active');
+      expect(menu).toHaveClass('is-active');
+      const themes = screen.getByRole('link', { name: 'Themes' });
+      expect(themes).toHaveAttribute('href', '/themes');
+
+      await user.click(themes);
+
+      expect(
+        screen.getByRole('heading', { name: 'Themes route' }),
+      ).toBeInTheDocument();
+    });
+
     it('should render all navigation links', () => {
       renderWithRouter(<Navigation />);
 

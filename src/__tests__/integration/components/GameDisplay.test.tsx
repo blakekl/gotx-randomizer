@@ -1,7 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import GameDisplay from '../../../pages/Randomizer/GameDisplay/GameDisplay';
+import ApiGameDisplay from '../../../pages/Randomizer/GameDisplay/GameDisplay';
+import { toApiGame } from '../../test-utils/apiPresentationFixture';
+import type { Game } from '../../../models/game';
 import { createMockGame } from '../../../test-utils/fixtures/gameData';
+
+// Convert synthetic historical rows explicitly at the API display boundary.
+const GameDisplay = ({ game }: { game: Game }) => <ApiGameDisplay game={toApiGame(game)} />;
+vi.mock('../../../api/useFeature', () => ({
+  useFeature: () => ({ data: [], status: 'empty', error: null }),
+}));
 
 // Mock the stores
 const mockSettingsStore = {

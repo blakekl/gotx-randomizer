@@ -2,6 +2,11 @@
 
 This directory contains comprehensive documentation for the GotX Randomizer project.
 
+Start with [asynchronous-api.md](./asynchronous-api.md) for current API-backed
+setup, data ownership and test/distribution gates. SQLite schema and older
+feature receipts below are historical references, not current runtime setup or
+fresh production/QA evidence. Recovery and publication are human-gated.
+
 ## 📋 **Documentation Files**
 
 ### **📖 [project-context.md](./project-context.md)**
@@ -57,14 +62,14 @@ This directory contains comprehensive documentation for the GotX Randomizer proj
 ### **For Feature Development:**
 
 1. Follow patterns in `codebase-patterns.md`
-2. Use `database-schema.md` for query development
+2. Use `asynchronous-api.md` for public API operations; `database-schema.md` is historical
 3. Maintain privacy requirements from `project-context.md`
 
 ### **For Deployment:**
 
 1. Check `theme-browser-progress.md` for latest feature status
 2. Verify privacy compliance per `project-context.md`
-3. Ensure all tests pass (479/479 required)
+3. Run the full current tests/lint/build and documented source/distribution checks
 
 ---
 

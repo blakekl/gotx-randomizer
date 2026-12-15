@@ -7,7 +7,7 @@ import {
   createMockSettingsStore,
   MockStoreContext,
 } from '../../test-utils/mockStores';
-import DbStore from '../../../stores/DbStore';
+import type { PresentationRecords } from '../../test-utils/presentationRecords';
 import SettingsStore from '../../../stores/SettingsStore';
 vi.mock('../../../api/useFeature', async () => ({
   useFeature: (await import('../../test-utils/apiPresentationFixture')).usePresentationFeature,
@@ -48,7 +48,7 @@ const mockNominations = [
 const renderWithStores = (
   gameId = '1',
   mockStores: {
-    dbStore?: Partial<DbStore>;
+    dbStore?: Partial<PresentationRecords>;
     settingsStore?: Partial<SettingsStore>;
   } = {},
 ) => {
@@ -56,7 +56,7 @@ const renderWithStores = (
     getGameById: vi.fn((id) => (id === 1 ? mockGame : null)),
     getNominationsByGame: vi.fn(() => mockNominations),
     ...mockStores.dbStore,
-  }) as DbStore;
+  }) as PresentationRecords;
 
   const mockSettingsStore = createMockSettingsStore({
     ...mockStores.settingsStore,

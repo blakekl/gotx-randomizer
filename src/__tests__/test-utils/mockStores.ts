@@ -1,7 +1,7 @@
 import React from 'react';
 import rootStoreContext from '../../stores/RootStore';
 import { vi } from 'vitest';
-import DbStore from '../../stores/DbStore';
+import type { PresentationRecords } from './presentationRecords';
 import SettingsStore from '../../stores/SettingsStore';
 import { Game, User, UserListItem, Subscription } from '../../models/game';
 
@@ -87,8 +87,8 @@ export const mockUserListItems: UserListItem[] = [
 
 // Mock stores
 export const createMockDbStore = (
-  overrides: Partial<DbStore> = {},
-): Partial<DbStore> => {
+  overrides: Partial<PresentationRecords> = {},
+): Partial<PresentationRecords> => {
   return {
     allGames: {
       gotmRunnerUp: mockGames,
@@ -156,7 +156,7 @@ export const mockStoreContext = {
 
 // Helper function to create a mock store context with overrides
 export const createMockStoreContext = (
-  dbStoreOverrides: Partial<DbStore> = {},
+  dbStoreOverrides: Partial<PresentationRecords> = {},
   settingsStoreOverrides: Partial<SettingsStore> = {},
 ) => ({
   dbStore: createMockDbStore(dbStoreOverrides),

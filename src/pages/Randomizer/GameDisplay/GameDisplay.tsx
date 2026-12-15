@@ -2,14 +2,13 @@ import { observer } from 'mobx-react-lite';
 import { useStores } from '../../../stores/useStores';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import NominationList from './NominationList';
-import { Game } from '../../../models/game';
 import { ApiGame, loadGameNominations } from '../../../api/operations';
 import { useFeature } from '../../../api/useFeature';
 import { LoadFeedback } from '../../../api/LoadFeedback';
 import { NominationType } from '../../../models/game';
 
 interface GameDisplayProps {
-  game: Game | Omit<ApiGame, 'igdbId'>;
+  game: Omit<ApiGame, 'igdbId'>;
 }
 
 const ApiNominations = observer(({ id }: { id: number }) => {
@@ -25,14 +24,13 @@ const ApiNominations = observer(({ id }: { id: number }) => {
 });
 
 const GameDisplay = observer(({ game: input }: GameDisplayProps) => {
-  const { settingsStore, dbStore } = useStores();
-  const api = 'title' in input;
-  const game = useMemo(() => 'title' in input ? {
+  const { settingsStore } = useStores();
+  const game = useMemo(() => ({
     id: input.id, title_usa: input.titleUsa, title_world: input.titleWorld,
     title_eu: input.titleEu, title_jap: input.titleJp, title_other: input.titleOther,
     year: input.year, system: input.systems?.join(', '), developer: input.developer,
     img_url: input.imgUrl ?? '', time_to_beat: input.timeToBeat, screenscraper_id: input.screenscraperId,
-  } : input, [input]);
+  }), [input]);
   const [imgLoaded, setImgLoaded] = useState(false);
   const imgElement = useRef<HTMLImageElement>(null);
   const [mainTitle, setMainTitle] = useState<JSX.Element | null>(null);
@@ -110,7 +108,7 @@ const GameDisplay = observer(({ game: input }: GameDisplayProps) => {
         </>,
       );
 
-    setMainTitle(flaggedTitles[0] || ('title' in input ? <>{input.title}</> : null));
+    setMainTitle(flaggedTitles[0] || <>{input.title}</>);
     setSubtitles(flaggedTitles.slice(1));
   }, [game, input]);
 
@@ -214,10 +212,7 @@ const GameDisplay = observer(({ game: input }: GameDisplayProps) => {
           )}
         </div>
       </section>
-      {api ? <ApiNominations key={game.id} id={game.id} /> : <NominationList
-        showTitle={false}
-        nominations={dbStore.getNominationsByGame(game.id)}
-      ></NominationList>}
+      <ApiNominations key={game.id} id={game.id} />
     </div>
   );
 });

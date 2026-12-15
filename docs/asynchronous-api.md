@@ -12,11 +12,14 @@ No deployed API or production data is needed to run the synthetic tests.
 
 Games browsing, direct game details/nominations, Randomizer, themes, theme details,
 users and statistics now use the API. No route mounts a SQLite boundary.
-The obsolete `LegacyBoundary` and `RootStore.loadLegacy()` have been removed so
-the ordinary production graph no longer emits the SQLite snapshot. Historical
-database modules and the source asset remain for legacy tests, outside that graph;
-the type-only `dbStore` slot supports legacy component fixtures, not a fallback.
-This packaging correction is not production cutover or a clean statistics QA claim.
+The obsolete frontend SQL modules, DbStore, compatibility slot, dump parser and
+`updb` command are removed, together with SQLite drivers/types and browser Node
+polyfills. Game/theme displays accept API games only; nominations always use the
+existing asynchronous API feature, including empty/error/Retry. Older presentation
+scenarios adapt synthetic rows in test-only helpers, not the production RootStore.
+`src/gotx-randomizer.sqlite` remains exact recovery-only bytes, not a build/test
+input or distribution asset. Human-owned recovery tooling/inputs are preserved.
+Source cleanup is not production cutover or a claim of independent browser QA.
 
 `SettingsStore` still owns only the existing `completed` and `userName`
 localStorage keys and numeric hidden-game IDs. Pool toggles, Include hidden and
@@ -112,6 +115,8 @@ npm run lint
 git diff --check
 node scripts/check-distribution.mjs
 node scripts/check-test-discovery.mjs
+node --test scripts/check-distribution-assets.mjs
+node scripts/check-source-cleanup.mjs
 ```
 
 The focused ApiStore suite stubs the native fetch boundary with synthetic native
@@ -122,9 +127,9 @@ late results, loading/empty/error/Retry and absence of legacy initialization.
 
 The separate native Node distribution regression invokes the ordinary
 `npm run build -- --outDir .local/packaging-correction/dist` (including TypeScript
-checking and the unchanged Vite configuration). It requires generated HTML and
-JavaScript, scans every output file for snapshot extensions and SQLite magic bytes,
-and checks textual assets for snapshot references and encoded SQLite headers.
+checking). It requires generated HTML and JavaScript, scans every output file for
+snapshot/WASM extensions and magic bytes, SQL.js/WebAssembly loader text, snapshot
+references and encoded SQLite headers, including disguised file extensions.
 It does not filter or quarantine build output. An optional isolated output argument
 such as `.local/packaging-correction/reviewer-dist` keeps independent evidence apart.
 Run from the repository root with existing matching-lock dependencies; no service,

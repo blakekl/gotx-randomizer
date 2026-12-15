@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Statistics from '../../../pages/Statistics/Statistics';
 import RootContext, { RootStore } from '../../../stores/RootStore';
-import { createMockDbStore } from '../../test-utils/mockStores';
+
 
 vi.mock('../../../pages/Statistics/Chart', () => ({ default: ({ title, data }: { title: string; data: { label: string; value: number }[] }) => <section aria-label={title}>{data.map((row, index) => <p key={index}>{row.label}: {row.value}</p>)}</section> }));
 const http = vi.fn<typeof fetch>();
@@ -29,7 +29,7 @@ for (const [tab, field, row, expected] of [
       return new Response(JSON.stringify({ data }));
     });
     const root = new RootStore();
-    root.dbStore = createMockDbStore() as RootStore['dbStore'];
+
     render(<RootContext.Provider value={root}><MemoryRouter initialEntries={[`/stats?tab=${tab}`]}><Statistics /></MemoryRouter></RootContext.Provider>);
     expect(await screen.findByText(expected)).toBeInTheDocument();
   });

@@ -1,8 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { screen } from '@testing-library/react';
 import { render } from '../../../test-utils/test-utils';
-import { GotyThemeDetail } from '../../../pages/Themes/ThemeDetail/GotyThemeDetail/GotyThemeDetail';
+import { GotyThemeDetail as ApiGotyThemeDetail } from '../../../pages/Themes/ThemeDetail/GotyThemeDetail/GotyThemeDetail';
+import { toApiThemeNomination } from '../../test-utils/apiPresentationFixture';
 import { NominationWithGame, NominationType } from '../../../models/game';
+
+const GotyThemeDetail = ({ nominations }: { nominations: NominationWithGame[] }) =>
+  <ApiGotyThemeDetail nominations={nominations.map(toApiThemeNomination)} />;
 
 const mockNominations: NominationWithGame[] = [
   // GotY Winner

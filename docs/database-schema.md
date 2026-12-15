@@ -1,5 +1,10 @@
 # 🗄️ **GotX Randomizer Database Schema**
 
+Historical SQLite snapshot schema reference only. The frontend now uses the
+public GraphQL API; see [asynchronous-api.md](asynchronous-api.md). Do not use
+the SQL.js setup/query examples below for current frontend development. The
+tracked snapshot is recovery-only and is not read by builds or tests.
+
 ## **Overview**
 
 The GotX Randomizer uses a **SQLite database** that manages the Game of the X (GotX) community programs including Game of the Month (GotM), Retrobit, RPG, Game of the Year (GotY), and Game of the Week of the Year (GotWotY). The database tracks games, users, nominations, themes, completions, and user streaks.

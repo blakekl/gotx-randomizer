@@ -21,7 +21,7 @@ export const WinnerCard: React.FC<WinnerCardProps> = ({
 }) => {
   const [isHovered, setIsHovered] = useState(false);
   const displayCategory = categoryLabel || winner.yearCategory;
-  const image = 'title' in winner.game ? winner.game.imgUrl : winner.game.img_url;
+  const image = winner.game.imgUrl;
 
   const handleCardClick = () => {
     if (onGameClick) {

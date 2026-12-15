@@ -3,48 +3,9 @@ import { defineConfig } from 'vite';
 import { configDefaults } from 'vitest/config';
 import react from '@vitejs/plugin-react-swc';
 import tsconfigPaths from 'vite-tsconfig-paths';
-import { nodePolyfills } from 'vite-plugin-node-polyfills';
 
 export default defineConfig({
-  plugins: [
-    react(),
-    tsconfigPaths(),
-    nodePolyfills({
-      exclude: [
-        'assert',
-        'child_process',
-        'console',
-        'constants',
-        'crypto',
-        'dgram',
-        'dns',
-        'events',
-        'fs',
-        'http',
-        'http2',
-        'https',
-        'net',
-        'os',
-        'path',
-        'process',
-        'querystring',
-        'readline',
-        'repl',
-        'stream',
-        'string_decoder',
-        'timers',
-        'tls',
-        'tty',
-        'url',
-        'util',
-        'vm',
-        'zlib',
-      ],
-      globals: {
-        Buffer: true,
-      },
-    }),
-  ],
+  plugins: [react(), tsconfigPaths()],
   test: {
     exclude: [...configDefaults.exclude, '.local/**'],
     globals: true,
@@ -73,7 +34,6 @@ export default defineConfig({
         '**/.eslintrc.*',
         '**/deploy.js',
         'src/main.tsx',
-        'src/data/index.ts',
         'dist/',
         'scripts/',
         'src/gotx-randomizer.sqlite',
@@ -88,5 +48,4 @@ export default defineConfig({
       },
     },
   },
-  assetsInclude: ['**/*.sqlite'],
 });
